@@ -752,15 +752,25 @@
       });
     }
 
-    function toggleScreens(session) {
+	function toggleScreens(session) {
       if (session) {
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
         loadBottles();
       } else {
+        allBottles = [];
+        populateOriginDatalists();
+        document.getElementById('bottles-list').innerHTML = '';
+        document.getElementById('header-subtitle').textContent = '0 bottiglie in giacenza';
         document.getElementById('auth-screen').classList.remove('hidden');
         document.getElementById('app-screen').classList.add('hidden');
       }
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      allBottles = [];
+      populateOriginDatalists();
     }
 
 let authMode = 'login'; // 'login' | 'signup' | 'reset'
@@ -1130,6 +1140,20 @@ let authMode = 'login'; // 'login' | 'signup' | 'reset'
       const saveBtn = document.getElementById('save-btn');
       saveBtn.disabled = true;
       saveBtn.textContent = 'Salvataggio...';
+
+      let error;
+      if (id) {
+        ({ error } = await supabaseClient.from('bottles').update(payload).eq('id', id));
+      } else {
+        const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+        if (userError || !user) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salva';
+          alert('Sessione non valida: effettua nuovamente il login.');
+          return;
+        }
+        ({ error } = await supabaseClient.from('bottles').insert([{ ...payload, user_id: user.id }]));
+      }
 
       let error;
       if (id) {
