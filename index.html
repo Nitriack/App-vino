@@ -101,8 +101,8 @@
     // ==========================================
     // INSERISCI QUI I TUOI DATI SUPABASE
     // ==========================================
-    const SUPABASE_URL = 'INCOLLA_QUI_LA_TUA_API_URL';
-    const SUPABASE_KEY = 'INCOLLA_QUI_LA_TUA_PUBLISHABLE_KEY';
+    const SUPABASE_URL = 'https://towuednlghprywlhlswd.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_mJ1wPUw3LWy_B-1CAVP1_w_rDI22j-B';
     // ==========================================
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -421,7 +421,7 @@
         <div class="text-xs space-y-2.5 text-main">
           <div>
             <p class="font-semibold text-rose-500">v0.5.2 — Tema Chiaro, Scuro e Automatico</p>
-            <p class="text-muted">Selezione tra modalità Automatica (segue il dispositivo), Scuro e Chiaro salvata in locale.</p>
+            <p class="text-muted">Selezione tra modalità Automatica (segue il dispositivo), Scuro e Chiaro salvata in locale, con registrazione e recupero password.</p>
           </div>
           <div class="pt-2 border-t border-hairline">
             <p class="font-semibold text-strong">v0.5 — Restyling grafico & Vista Panoramica</p>
@@ -484,6 +484,7 @@
 
       updateThemeButtonUI();
       updateFilterButtonsUI();
+      renderBottles();
     }
 
     function cycleThemeMode() {
@@ -512,27 +513,32 @@
     const typeVisuals = {
       'Rosso': {
         stripe: 'bg-rose-600',
-        badge: 'bg-rose-950/80 text-rose-300 border-rose-800/50',
+        badgeDark: 'bg-rose-950/80 text-rose-300 border-rose-800/50',
+        badgeLight: 'bg-rose-100 text-rose-800 border-rose-300',
         bar: 'bg-rose-600'
       },
       'Bianco': {
-        stripe: 'bg-amber-300',
-        badge: 'bg-amber-950/60 text-amber-200 border-amber-700/40',
-        bar: 'bg-amber-300'
+        stripe: 'bg-amber-400',
+        badgeDark: 'bg-amber-950/60 text-amber-200 border-amber-700/40',
+        badgeLight: 'bg-amber-100 text-amber-900 border-amber-300',
+        bar: 'bg-amber-400'
       },
       'Bollicine': {
         stripe: 'bg-yellow-400',
-        badge: 'bg-yellow-950/60 text-yellow-200 border-yellow-600/40',
+        badgeDark: 'bg-yellow-950/60 text-yellow-200 border-yellow-600/40',
+        badgeLight: 'bg-yellow-100 text-yellow-900 border-yellow-300',
         bar: 'bg-yellow-400'
       },
       'Rosato': {
         stripe: 'bg-pink-400',
-        badge: 'bg-pink-950/60 text-pink-300 border-pink-700/40',
+        badgeDark: 'bg-pink-950/60 text-pink-300 border-pink-700/40',
+        badgeLight: 'bg-pink-100 text-pink-800 border-pink-300',
         bar: 'bg-pink-400'
       },
       'Dolce': {
         stripe: 'bg-orange-400',
-        badge: 'bg-orange-950/60 text-orange-300 border-orange-700/40',
+        badgeDark: 'bg-orange-950/60 text-orange-300 border-orange-700/40',
+        badgeLight: 'bg-orange-100 text-orange-900 border-orange-300',
         bar: 'bg-orange-400'
       }
     };
@@ -931,12 +937,18 @@
     async function init() {
       applyTheme(currentThemeMode);
       populateOriginDatalists();
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      toggleScreens(session);
-
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
+      try {
+        const { data: { session }, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
         toggleScreens(session);
-      });
+
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          toggleScreens(session);
+        });
+      } catch (err) {
+        console.error('Errore init Supabase:', err);
+        toggleScreens(null);
+      }
     }
 
     function toggleScreens(session) {
@@ -1017,6 +1029,7 @@
       const sortBy = document.getElementById('sort-select').value;
       const container = document.getElementById('bottles-list');
       const emptyState = document.getElementById('empty-state');
+      const isLight = getResolvedTheme(currentThemeMode) === 'light';
 
       let filtered = allBottles.filter(b => {
         const matchesType = currentFilter === 'Tutti' || b.type === currentFilter;
@@ -1041,7 +1054,12 @@
 
       emptyState.classList.add('hidden');
       container.innerHTML = filtered.map(b => {
-        const vis = typeVisuals[b.type] || { stripe: 'bg-zinc-600', badge: 'bg-zinc-800 text-zinc-300 border-zinc-700' };
+        const vis = typeVisuals[b.type] || {
+          stripe: 'bg-zinc-600',
+          badgeDark: 'bg-zinc-800 text-zinc-300 border-zinc-700',
+          badgeLight: 'bg-zinc-200 text-zinc-800 border-zinc-300'
+        };
+        const badgeClass = isLight ? vis.badgeLight : vis.badgeDark;
         const priceDisplay = b.estimated_value ? `€ ${b.estimated_value}` : (b.purchase_price ? `€ ${b.purchase_price}` : '');
         const originParts = [b.country, b.region, b.appellation].filter(Boolean).join(' • ');
         const isZero = b.quantity === 0;
@@ -1059,7 +1077,7 @@
                     ${b.vintage ? `<span class="inline-block ml-1.5 px-2 py-0.5 text-xs font-bold rounded-md vintage-badge">${escapeHtml(b.vintage)}</span>` : ''}
                   </h3>
                 </div>
-                <span class="text-[10px] font-medium px-2.5 py-1 rounded-lg border ${vis.badge} shrink-0">${escapeHtml(b.type)}</span>
+                <span class="text-[10px] font-medium px-2.5 py-1 rounded-lg border ${badgeClass} shrink-0">${escapeHtml(b.type)}</span>
               </div>
 
               ${originParts ? `<p class="text-xs text-muted mt-2.5 flex items-center gap-1.5"><span>📍</span><span>${escapeHtml(originParts)}</span></p>` : ''}
