@@ -176,7 +176,7 @@
           <button type="button" id="theme-toggle-btn" onclick="cycleThemeMode()" title="Cambia tema" class="surface-btn w-8 h-8 rounded-xl text-xs flex items-center justify-center transition">
             🌗
           </button>
-          <button onclick="openInfoModal()" title="Info e versioni" class="surface-btn w-8 h-8 rounded-xl text-xs font-semibold flex items-center justify-center transition">
+          <button onclick="openInfoModal()" title="Info, Backup e Versioni" class="surface-btn w-8 h-8 rounded-xl text-xs font-semibold flex items-center justify-center transition">
             i
           </button>
           <button onclick="logout()" title="Esci" class="surface-btn px-2.5 h-8 rounded-xl text-xs transition">
@@ -219,6 +219,11 @@
               <span class="w-2 h-2 rounded-full bg-orange-400"></span> Dolce
             </button>
           </div>
+
+          <button type="button" id="in-stock-btn" onclick="toggleInStockOnly()" title="Nascondi etichette esaurite (quantità 0)" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 border">
+            <span id="in-stock-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+            <span>Solo disponibili</span>
+          </button>
         </div>
       </div>
     </header>
@@ -405,23 +410,44 @@
     </div>
   </div>
 
-  <!-- MODALE INFO, STORICO VERSIONI E CREDITI -->
+  <!-- MODALE INFO, BACKUP E STORICO VERSIONI -->
   <div id="info-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-panel w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-semibold text-strong">La Mia Cantina</h2>
-          <p class="text-xs text-muted">Versione 0.5.2 • Tema Chiaro/Scuro/Auto</p>
+          <p class="text-xs text-muted">Versione 0.5.3 • Multi-utente, Backup & Filtri</p>
         </div>
         <button onclick="closeInfoModal()" class="surface-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <!-- SEZIONE ESPORTAZIONE / BACKUP -->
+      <div class="surface-section rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-500">Esportazione & Backup</h3>
+          <span id="export-count" class="text-[11px] text-muted">0 etichette</span>
+        </div>
+        <p class="text-xs text-muted">Scarica una copia completa della tua cantina (incluse le etichette a quantità 0).</p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="exportCellarCSV()" class="surface-btn py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <span>📊</span> <span>Esporta CSV (Excel)</span>
+          </button>
+          <button type="button" onclick="exportCellarJSON()" class="surface-btn py-2.5 px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <span>💾</span> <span>Backup JSON</span>
+          </button>
+        </div>
       </div>
 
       <div class="surface-section rounded-2xl p-3.5 space-y-2.5">
         <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Storico Versioni</h3>
         <div class="text-xs space-y-2.5 text-main">
           <div>
-            <p class="font-semibold text-rose-500">v0.5.2 — Tema Chiaro, Scuro e Automatico</p>
-            <p class="text-muted">Selezione tra modalità Automatica (segue il dispositivo), Scuro e Chiaro salvata in locale, con registrazione e recupero password.</p>
+            <p class="font-semibold text-rose-500">v0.5.3 — Esportazione CSV/JSON & Filtro Solo Disponibili</p>
+            <p class="text-muted">Download rapido dell'intera cantina in CSV o JSON e interruttore per nascondere le bottiglie finite.</p>
+          </div>
+          <div class="pt-2 border-t border-hairline">
+            <p class="font-semibold text-strong">v0.5.2 — Multi-utente & Tema Chiaro/Scuro/Auto</p>
+            <p class="text-muted">Registrazione, recupero password, isolamento dati per utente e tema adattivo.</p>
           </div>
           <div class="pt-2 border-t border-hairline">
             <p class="font-semibold text-strong">v0.5 — Restyling grafico & Vista Panoramica</p>
@@ -432,12 +458,8 @@
             <p class="text-muted">Campo Uvaggio separato dalle note, ricercabile e con suggerimenti auto-apprendenti.</p>
           </div>
           <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.4 — Apprendimento continuo Regioni e Denominazioni</p>
-            <p class="text-muted">Memorizzazione dinamica di nuove Regioni e Denominazioni collegate a Paese e Regione.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.1–v0.3 — Base sincronizzata & Catalogo</p>
-            <p class="text-muted">Autenticazione Supabase, filtri, giacenze (+/-), catalogo produttori/paesi e autocompilazione.</p>
+            <p class="font-semibold text-strong">v0.1–v0.4 — Base sincronizzata & Catalogo</p>
+            <p class="text-muted">Autenticazione Supabase, filtri, giacenze (+/-), apprendimento Regioni/Denominazioni e autocompilazione.</p>
           </div>
         </div>
       </div>
@@ -459,6 +481,9 @@
     let currentFilter = 'Tutti';
     let currentTab = 'cellar';
     let authMode = 'login';
+
+    const IN_STOCK_STORAGE_KEY = 'cantina_in_stock_only';
+    let inStockOnly = localStorage.getItem(IN_STOCK_STORAGE_KEY) === 'true';
 
     const THEME_STORAGE_KEY = 'cantina_theme_mode';
     let currentThemeMode = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
@@ -484,6 +509,7 @@
 
       updateThemeButtonUI();
       updateFilterButtonsUI();
+      updateInStockButtonUI();
       renderBottles();
     }
 
@@ -504,6 +530,31 @@
       const cfg = labels[currentThemeMode] || labels.auto;
       btn.textContent = cfg.icon;
       btn.title = cfg.title;
+    }
+
+    function toggleInStockOnly() {
+      inStockOnly = !inStockOnly;
+      localStorage.setItem(IN_STOCK_STORAGE_KEY, String(inStockOnly));
+      updateInStockButtonUI();
+      renderBottles();
+    }
+
+    function updateInStockButtonUI() {
+      const btn = document.getElementById('in-stock-btn');
+      const dot = document.getElementById('in-stock-dot');
+      if (!btn || !dot) return;
+
+      if (inStockOnly) {
+        btn.style.backgroundColor = 'rgba(16, 185, 129, 0.14)';
+        btn.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+        btn.style.color = '#10b981';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else {
+        btn.style.backgroundColor = 'var(--bg-card)';
+        btn.style.borderColor = 'var(--border-subtle)';
+        btn.style.color = 'var(--text-muted)';
+        dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+      }
     }
 
     systemDarkQuery.addEventListener('change', () => {
@@ -1032,10 +1083,11 @@
       const isLight = getResolvedTheme(currentThemeMode) === 'light';
 
       let filtered = allBottles.filter(b => {
+        const matchesStock = !inStockOnly || (b.quantity || 0) > 0;
         const matchesType = currentFilter === 'Tutti' || b.type === currentFilter;
         const matchesQuery = !query || [b.producer, b.name, b.vintage, b.country, b.region, b.appellation, b.grapes, b.notes]
           .some(field => field && field.toLowerCase().includes(query));
-        return matchesType && matchesQuery;
+        return matchesStock && matchesType && matchesQuery;
       });
 
       filtered.sort((a, b) => {
@@ -1221,11 +1273,75 @@
     }
 
     function openInfoModal() {
+      const countEl = document.getElementById('export-count');
+      if (countEl) {
+        countEl.textContent = `${allBottles.length} ${allBottles.length === 1 ? 'etichetta' : 'etichette'}`;
+      }
       document.getElementById('info-modal').classList.remove('hidden');
     }
 
     function closeInfoModal() {
       document.getElementById('info-modal').classList.add('hidden');
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportCellarCSV() {
+      if (!allBottles.length) {
+        alert('Nessuna bottiglia da esportare.');
+        return;
+      }
+      const headers = [
+        'Produttore', 'Etichetta', 'Annata', 'Tipologia', 'Formato',
+        'Paese', 'Regione', 'Denominazione', 'Uvaggio',
+        'Quantita', 'Prezzo Acquisto (EUR)', 'Valore Stimato (EUR)', 'Note'
+      ];
+      const csvEscape = (val) => {
+        if (val === null || val === undefined) return '';
+        const s = String(val).replace(/"/g, '""');
+        return `"${s}"`;
+      };
+
+      const rows = allBottles.map(b => [
+        b.producer, b.name, b.vintage, b.type, b.format,
+        b.country, b.region, b.appellation, b.grapes,
+        b.quantity ?? 0,
+        b.purchase_price ?? '',
+        b.estimated_value ?? '',
+        b.notes
+      ].map(csvEscape).join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }), `cantina_${dateStr}.csv`);
+    }
+
+    function exportCellarJSON() {
+      if (!allBottles.length) {
+        alert('Nessuna bottiglia da esportare.');
+        return;
+      }
+      const backup = {
+        exported_at: new Date().toISOString(),
+        app_version: '0.5.3',
+        total_labels: allBottles.length,
+        total_bottles: allBottles.reduce((s, b) => s + (b.quantity || 0), 0),
+        bottles: allBottles.map(({ id, user_id, created_at, ...rest }) => rest)
+      };
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(
+        new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8;' }),
+        `cantina_backup_${dateStr}.json`
+      );
     }
 
     document.getElementById('bottle-form').addEventListener('submit', async (e) => {
