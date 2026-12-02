@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0a0c" />
+  <title>La Mia Cantina</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-main: #0b0a0c;
+      --bg-card: #151318;
+      --bg-elevated: #1d1a21;
+      --border-subtle: #27232d;
+    }
+    body {
+      background-color: var(--bg-main);
+      color: #f4f3f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .wine-card {
+      background: linear-gradient(145deg, #17141b 0%, #121015 100%);
+      border: 1px solid var(--border-subtle);
+    }
+    .wine-card:hover {
+      border-color: #3a3344;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-rose-900 selection:text-white">
+
+  <script>
+    // ==========================================
+    // INSERISCI QUI I TUOI DATI SUPABASE
+    // ==========================================
+    const SUPABASE_URL = 'https://towuednlghprywlhlswd.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_mJ1wPUw3LWy_B-1CAVP1_w_rDI22j-B';
+    // ==========================================
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  </script>
+
+  <!-- SCHERMATA LOGIN -->
+  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-rose-950/30 via-[#0b0a0c] to-[#0b0a0c]">
+    <div class="w-full max-w-sm wine-card rounded-3xl p-7 shadow-2xl">
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-900/60 to-rose-950/80 border border-rose-700/40 text-rose-300 text-2xl mb-3 shadow-lg shadow-rose-950/50">🍷</div>
+        <h1 class="text-xl font-semibold tracking-tight text-white">La Mia Cantina</h1>
+        <p class="text-xs text-zinc-400 mt-1">Gestione personale della collezione</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-400 mb-1.5">Email</label>
+          <input type="email" id="login-email" required class="w-full bg-[#0d0b0f] border border-[#2a2531] rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-rose-600 transition" placeholder="nome@esempio.it" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-400 mb-1.5">Password</label>
+          <input type="password" id="login-password" required class="w-full bg-[#0d0b0f] border border-[#2a2531] rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-rose-600 transition" placeholder="••••••••" />
+        </div>
+        <p id="login-error" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" class="w-full bg-gradient-to-r from-rose-800 to-rose-700 hover:from-rose-700 hover:to-rose-600 text-white font-medium text-sm py-3 rounded-xl transition shadow-lg shadow-rose-950/50">
+          Entra in Cantina
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCHERMATA PRINCIPALE APP -->
+  <div id="app-screen" class="hidden max-w-5xl mx-auto pb-24">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-[#0b0a0c]/90 backdrop-blur-xl border-b border-[#221e27] px-4 py-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-900/70 to-rose-950 border border-rose-800/40 flex items-center justify-center text-base shadow-inner">🍷</div>
+          <div>
+            <h1 class="text-base font-semibold tracking-tight leading-none text-white">La Mia Cantina</h1>
+            <p class="text-[11px] text-zinc-400 mt-1" id="header-subtitle">0 bottiglie in giacenza</p>
+          </div>
+        </div>
+
+        <!-- Navigazione Desktop -->
+        <div class="hidden sm:flex items-center bg-[#151318] border border-[#27232d] rounded-xl p-1">
+          <button onclick="switchTab('cellar')" id="nav-cellar-desk" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800/90 text-white transition">Cantina</button>
+          <button onclick="switchTab('stats')" id="nav-stats-desk" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">Panoramica</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openModal()" class="bg-gradient-to-r from-rose-800 to-rose-700 hover:from-rose-700 hover:to-rose-600 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-rose-950/40">
+            <span class="text-sm leading-none">+</span> <span>Bottiglia</span>
+          </button>
+          <button onclick="openInfoModal()" title="Info e versioni" class="text-zinc-400 hover:text-zinc-200 w-8 h-8 rounded-xl border border-[#27232d] bg-[#151318] text-xs font-semibold flex items-center justify-center transition">
+            i
+          </button>
+          <button onclick="logout()" title="Esci" class="text-zinc-400 hover:text-zinc-200 px-2.5 h-8 rounded-xl border border-[#27232d] bg-[#151318] text-xs transition">
+            Esci
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra Ricerca, Filtri e Ordinamento (visibile solo nel tab Cantina) -->
+      <div id="cellar-controls" class="mt-3.5 space-y-2.5">
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-xs">🔍</span>
+            <input type="text" id="search-input" oninput="renderBottles()" placeholder="Cerca produttore, vino, annata, vitigno, zona..." class="w-full bg-[#151318] border border-[#27232d] rounded-xl pl-8 pr-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-700 transition" />
+          </div>
+          <select id="sort-select" onchange="renderBottles()" title="Ordina per" class="bg-[#151318] border border-[#27232d] rounded-xl px-2.5 py-2 text-xs text-zinc-300 focus:outline-none focus:border-rose-700">
+            <option value="producer">A–Z Produttore</option>
+            <option value="vintage_asc">Annata ↑</option>
+            <option value="vintage_desc">Annata ↓</option>
+            <option value="value_desc">Valore ↓</option>
+            <option value="qty_desc">Quantità ↓</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="type-filters">
+            <button data-type="Tutti" onclick="setFilter('Tutti')" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 text-zinc-900 whitespace-nowrap transition">Tutti</button>
+            <button data-type="Rosso" onclick="setFilter('Rosso')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-[#151318] text-zinc-400 border border-[#27232d] whitespace-nowrap transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-600"></span> Rosso
+            </button>
+            <button data-type="Bianco" onclick="setFilter('Bianco')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-[#151318] text-zinc-400 border border-[#27232d] whitespace-nowrap transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-300"></span> Bianco
+            </button>
+            <button data-type="Bollicine" onclick="setFilter('Bollicine')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-[#151318] text-zinc-400 border border-[#27232d] whitespace-nowrap transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-yellow-400"></span> Bollicine
+            </button>
+            <button data-type="Rosato" onclick="setFilter('Rosato')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-[#151318] text-zinc-400 border border-[#27232d] whitespace-nowrap transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-pink-400"></span> Rosato
+            </button>
+            <button data-type="Dolce" onclick="setFilter('Dolce')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-[#151318] text-zinc-400 border border-[#27232d] whitespace-nowrap transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-orange-400"></span> Dolce
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- VISTA 1: CANTINA (LISTA BOTTIGLIE) -->
+    <main id="view-cellar" class="p-4">
+      <div id="loading-state" class="text-center py-16 text-sm text-zinc-500">Caricamento cantina...</div>
+      <div id="empty-state" class="hidden text-center py-16 wine-card rounded-3xl p-8">
+        <p class="text-2xl mb-2">🍾</p>
+        <p class="text-zinc-300 text-sm font-medium">Nessuna bottiglia trovata</p>
+        <p class="text-zinc-500 text-xs mt-1">Prova a cambiare filtro o aggiungi una nuova etichetta.</p>
+        <button onclick="openModal()" class="mt-4 bg-rose-800/80 hover:bg-rose-700 text-white text-xs font-medium px-4 py-2 rounded-xl transition">+ Aggiungi bottiglia</button>
+      </div>
+      <div id="bottles-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </main>
+
+    <!-- VISTA 2: PANORAMICA / STATISTICHE STILE VINIOU -->
+    <section id="view-stats" class="hidden p-4 space-y-4">
+      <!-- KPI Principali -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="wine-card rounded-2xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400">Bottiglie Totali</p>
+          <p id="kpi-bottles" class="text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="wine-card rounded-2xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400">Etichette Attive</p>
+          <p id="kpi-labels" class="text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="wine-card rounded-2xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400">Spesa Acquisto</p>
+          <p id="kpi-spent" class="text-2xl font-bold text-zinc-200 mt-1">€ 0</p>
+        </div>
+        <div class="wine-card rounded-2xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400">Valore Stimato</p>
+          <p id="kpi-value" class="text-2xl font-bold text-emerald-400 mt-1">€ 0</p>
+        </div>
+      </div>
+
+      <!-- Distribuzione per Tipologia -->
+      <div class="wine-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Distribuzione per Tipologia</h3>
+        <div id="stats-by-type" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Distribuzione per Paese e Regione -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="wine-card rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Per Paese</h3>
+          <div id="stats-by-country" class="space-y-2.5"></div>
+        </div>
+        <div class="wine-card rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Top Regioni</h3>
+          <div id="stats-by-region" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation Mobile -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-[#121015]/95 backdrop-blur-xl border-t border-[#26222c] px-6 py-2 flex justify-around">
+      <button onclick="switchTab('cellar')" id="nav-cellar-mob" class="flex flex-col items-center gap-0.5 text-rose-400">
+        <span class="text-base">🍾</span>
+        <span class="text-[10px] font-medium">Cantina</span>
+      </button>
+      <button onclick="openModal()" class="flex flex-col items-center gap-0.5 text-zinc-300">
+        <span class="w-8 h-8 -mt-3 rounded-full bg-gradient-to-r from-rose-800 to-rose-700 text-white flex items-center justify-center text-lg shadow-lg shadow-rose-950">+</span>
+        <span class="text-[10px] font-medium">Aggiungi</span>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-stats-mob" class="flex flex-col items-center gap-0.5 text-zinc-500">
+        <span class="text-base">📊</span>
+        <span class="text-[10px] font-medium">Panoramica</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODALE SCHEDA BOTTIGLIA (AGGIUNGI / MODIFICA) -->
+  <div id="bottle-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#151318] border border-[#2a2531] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#25212b]">
+        <div>
+          <h2 id="modal-title" class="text-base font-semibold text-white">Nuova Bottiglia</h2>
+          <p class="text-[11px] text-zinc-400">Scheda tecnica e giacenza</p>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#1e1b23] text-zinc-400 hover:text-white flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <form id="bottle-form" class="space-y-4">
+        <input type="hidden" id="bottle-id" />
+
+        <!-- Sezione Identità -->
+        <div class="bg-[#100e13] border border-[#231f29] rounded-2xl p-3.5 space-y-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-rose-400/90">Identità del Vino</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Produttore *</label>
+              <input type="text" id="f-producer" list="dl-producers" onchange="handleProducerAutofill()" required placeholder="es. Barone Pizzini" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+              <datalist id="dl-producers"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Etichetta *</label>
+              <input type="text" id="f-name" required placeholder="es. Bagnadore Riserva" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Annata</label>
+              <input type="text" id="f-vintage" placeholder="2018 / NV" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Tipologia *</label>
+              <select id="f-type" required class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:border-rose-600">
+                <option value="Rosso">Rosso</option>
+                <option value="Bianco">Bianco</option>
+                <option value="Bollicine">Bollicine</option>
+                <option value="Rosato">Rosato</option>
+                <option value="Dolce">Dolce</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Formato</label>
+              <select id="f-format" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:border-rose-600">
+                <option value="0.375L">0.375L</option>
+                <option value="0.75L" selected>0.75L</option>
+                <option value="1.5L">1.5L Magnum</option>
+                <option value="3.0L">3.0L Jéroboam</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sezione Origine e Vitigni -->
+        <div class="bg-[#100e13] border border-[#231f29] rounded-2xl p-3.5 space-y-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-400/80">Origine & Vitigni</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Paese</label>
+              <input type="text" id="f-country" list="dl-countries" oninput="updateAppellationSuggestions()" placeholder="Italia, Francia..." class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+              <datalist id="dl-countries"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Regione</label>
+              <input type="text" id="f-region" list="dl-regions" oninput="updateAppellationSuggestions()" placeholder="Piemonte..." class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+              <datalist id="dl-regions"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Denominazione</label>
+              <input type="text" id="f-appellation" list="dl-appellations" placeholder="Barolo DOCG..." class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+              <datalist id="dl-appellations"></datalist>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Uvaggio</label>
+            <input type="text" id="f-grapes" list="dl-grapes" placeholder="es. 100% Nebbiolo, oppure Chardonnay 70%, Pinot Nero 30%" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+            <datalist id="dl-grapes"></datalist>
+          </div>
+        </div>
+
+        <!-- Sezione Giacenza & Valore -->
+        <div class="bg-[#100e13] border border-[#231f29] rounded-2xl p-3.5 space-y-3">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">Giacenza & Valutazione</p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Quantità *</label>
+              <input type="number" id="f-quantity" min="0" value="1" required class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Acquisto (€)</label>
+              <input type="number" step="0.01" id="f-purchase" placeholder="0.00" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Valore (€)</label>
+              <input type="number" step="0.01" id="f-value" placeholder="0.00" class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Note</label>
+            <textarea id="f-notes" rows="2" placeholder="Sboccatura, tiraggio, affinamento, appunti..." class="w-full bg-[#17141c] border border-[#2a2531] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-rose-600"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1 gap-3">
+          <button type="button" id="delete-btn" onclick="deleteBottle()" class="hidden text-xs text-rose-400 hover:text-rose-300 px-3.5 py-2.5 rounded-xl border border-rose-900/50 bg-rose-950/20">
+            Elimina
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-xs font-medium bg-[#221e28] text-zinc-300 hover:bg-[#2c2734]">Annulla</button>
+            <button type="submit" id="save-btn" class="px-5 py-2.5 rounded-xl text-xs font-medium bg-gradient-to-r from-rose-800 to-rose-700 hover:from-rose-700 hover:to-rose-600 text-white shadow-lg shadow-rose-950/40">Salva</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE INFO, STORICO VERSIONI E CREDITI -->
+  <div id="info-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#151318] border border-[#2a2531] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white">La Mia Cantina</h2>
+          <p class="text-xs text-zinc-400">Versione 0.5 • Restyling & Panoramica</p>
+        </div>
+        <button onclick="closeInfoModal()" class="w-8 h-8 rounded-full bg-[#1e1b23] text-zinc-400 hover:text-white flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <div class="bg-[#100e13] border border-[#231f29] rounded-2xl p-3.5 space-y-2.5">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Storico Versioni</h3>
+        <div class="text-xs space-y-2.5 text-zinc-300">
+          <div>
+            <p class="font-semibold text-rose-400">v0.5 — Restyling grafico & Vista Panoramica</p>
+            <p class="text-zinc-400">Nuova interfaccia ispirata alle app di cantina moderne: card con banda colore tipologia, scheda tecnica a sezioni, ordinamento rapido e schermata Panoramica con grafici per tipologia, paese, regione e valore.</p>
+          </div>
+          <div class="pt-2 border-t border-[#231f29]">
+            <p class="font-semibold text-zinc-200">v0.4.1 — Campo Uvaggio dedicato</p>
+            <p class="text-zinc-400">Campo Uvaggio separato dalle note, ricercabile e con suggerimenti auto-apprendenti.</p>
+          </div>
+          <div class="pt-2 border-t border-[#231f29]">
+            <p class="font-semibold text-zinc-200">v0.4 — Apprendimento continuo Regioni e Denominazioni</p>
+            <p class="text-zinc-400">Memorizzazione dinamica di tutte le nuove Regioni e Denominazioni inserite dall'utente.</p>
+          </div>
+          <div class="pt-2 border-t border-[#231f29]">
+            <p class="font-semibold text-zinc-200">v0.3 — Memoria Produttori & Paesi ampliati</p>
+            <p class="text-zinc-400">Catalogo esteso a numerosi paesi e regioni vitivinicole, suggerimenti produttori e precompilazione automatica.</p>
+          </div>
+          <div class="pt-2 border-t border-[#231f29]">
+            <p class="font-semibold text-zinc-200">v0.2 — Origini e suggerimenti denominazioni</p>
+            <p class="text-zinc-400">Campi Paese e Regione, suggerimenti guidati per denominazioni e modale Info.</p>
+          </div>
+          <div class="pt-2 border-t border-[#231f29]">
+            <p class="font-semibold text-zinc-200">v0.1 — Base sincronizzata</p>
+            <p class="text-zinc-400">Login privato con Supabase, contatori cantina, ricerca, filtri e gestione giacenze (+/-).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#100e13] border border-[#231f29] rounded-2xl p-3.5 space-y-1.5 text-xs">
+        <h3 class="font-semibold uppercase tracking-wider text-zinc-400">Crediti</h3>
+        <p class="text-zinc-300">Progetto e cura della collezione: <span class="font-medium">Uso personale</span></p>
+        <p class="text-zinc-400">Sviluppo assistito con <span class="text-zinc-200">Gemini</span> • Database & Auth: <span class="text-zinc-200">Supabase</span> • UI: <span class="text-zinc-200">Tailwind CSS</span></p>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button onclick="closeInfoModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-[#221e28] text-zinc-200 hover:bg-[#2c2734]">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allBottles = [];
+    let currentFilter = 'Tutti';
+    let currentTab = 'cellar';
+
+    const typeVisuals = {
+      'Rosso': {
+        stripe: 'bg-rose-600',
+        badge: 'bg-rose-950/80 text-rose-300 border-rose-800/50',
+        bar: 'bg-rose-600'
+      },
+      'Bianco': {
+        stripe: 'bg-amber-300',
+        badge: 'bg-amber-950/60 text-amber-200 border-amber-700/40',
+        bar: 'bg-amber-300'
+      },
+      'Bollicine': {
+        stripe: 'bg-yellow-400',
+        badge: 'bg-yellow-950/60 text-yellow-200 border-yellow-600/40',
+        bar: 'bg-yellow-400'
+      },
+      'Rosato': {
+        stripe: 'bg-pink-400',
+        badge: 'bg-pink-950/60 text-pink-300 border-pink-700/40',
+        bar: 'bg-pink-400'
+      },
+      'Dolce': {
+        stripe: 'bg-orange-400',
+        badge: 'bg-orange-950/60 text-orange-300 border-orange-700/40',
+        bar: 'bg-orange-400'
+      }
+    };
+
+    const baseGrapesCatalog = [
+      'Nebbiolo', 'Barbera', 'Dolcetto', 'Chardonnay', 'Pinot Nero', 'Pinot Bianco',
+      'Sangiovese', 'Cabernet Sauvignon', 'Merlot', 'Cabernet Franc', 'Syrah',
+      'Corvina, Rondinella, Molinara', 'Nerello Mascalese', 'Carricante',
+      'Pinot Meunier', 'Sauvignon Blanc', 'Riesling', 'Gewürztraminer',
+      'Pinot Grigio', 'Friulano', 'Verdicchio', 'Montepulciano', 'Aglianico',
+      'Primitivo', 'Negroamaro', 'Cannonau', 'Vermentino', 'Sagrantino',
+      'Tempranillo', 'Grenache', 'Mourvèdre', 'Malbec', 'Chenin Blanc', 'Grüner Veltliner'
+    ];
+
+    const baseProducersCatalog = [
+      { name: 'Barone Pizzini', country: 'Italia', region: 'Lombardia' },
+      { name: 'Ca\' del Bosco', country: 'Italia', region: 'Lombardia' },
+      { name: 'Bellavista', country: 'Italia', region: 'Lombardia' },
+      { name: 'Nino Negri', country: 'Italia', region: 'Lombardia' },
+      { name: 'AR.PE.PE.', country: 'Italia', region: 'Lombardia' },
+      { name: 'Marchesi di Barolo', country: 'Italia', region: 'Piemonte' },
+      { name: 'Boglietti', country: 'Italia', region: 'Piemonte' },
+      { name: 'Enrico Serafino', country: 'Italia', region: 'Piemonte' },
+      { name: 'Travaglini', country: 'Italia', region: 'Piemonte' },
+      { name: 'Gaja', country: 'Italia', region: 'Piemonte' },
+      { name: 'Vietti', country: 'Italia', region: 'Piemonte' },
+      { name: 'Bruno Giacosa', country: 'Italia', region: 'Piemonte' },
+      { name: 'Produttori del Barbaresco', country: 'Italia', region: 'Piemonte' },
+      { name: 'Masi', country: 'Italia', region: 'Veneto' },
+      { name: 'Zenato', country: 'Italia', region: 'Veneto' },
+      { name: 'Tenuta Sant\'Antonio', country: 'Italia', region: 'Veneto' },
+      { name: 'Allegrini', country: 'Italia', region: 'Veneto' },
+      { name: 'Quintarelli Giuseppe', country: 'Italia', region: 'Veneto' },
+      { name: 'Dal Forno Romano', country: 'Italia', region: 'Veneto' },
+      { name: 'Antinori', country: 'Italia', region: 'Toscana' },
+      { name: 'Tenuta San Guido', country: 'Italia', region: 'Toscana' },
+      { name: 'Ornellaia', country: 'Italia', region: 'Toscana' },
+      { name: 'Biondi-Santi', country: 'Italia', region: 'Toscana' },
+      { name: 'Fontodi', country: 'Italia', region: 'Toscana' },
+      { name: 'Ferrari', country: 'Italia', region: 'Trentino-Alto Adige' },
+      { name: 'Cantina Terlano', country: 'Italia', region: 'Trentino-Alto Adige' },
+      { name: 'Jermann', country: 'Italia', region: 'Friuli-Venezia Giulia' },
+      { name: 'Livio Felluga', country: 'Italia', region: 'Friuli-Venezia Giulia' },
+      { name: 'Monteleone', country: 'Italia', region: 'Sicilia' },
+      { name: 'Benanti', country: 'Italia', region: 'Sicilia' },
+      { name: 'Donnafugata', country: 'Italia', region: 'Sicilia' },
+      { name: 'Jacquesson', country: 'Francia', region: 'Champagne' },
+      { name: 'Krug', country: 'Francia', region: 'Champagne' },
+      { name: 'Dom Pérignon', country: 'Francia', region: 'Champagne' },
+      { name: 'Ruinart', country: 'Francia', region: 'Champagne' },
+      { name: 'Bollinger', country: 'Francia', region: 'Champagne' },
+      { name: 'Egly-Ouriet', country: 'Francia', region: 'Champagne' },
+      { name: 'Domaine Leflaive', country: 'Francia', region: 'Borgogna' },
+      { name: 'Louis Jadot', country: 'Francia', region: 'Borgogna' },
+      { name: 'E. Guigal', country: 'Francia', region: 'Valle del Rodano' },
+      { name: 'M. Chapoutier', country: 'Francia', region: 'Valle del Rodano' },
+      { name: 'Trimbach', country: 'Francia', region: 'Alsazia' },
+      { name: 'Vega Sicilia', country: 'Spagna', region: 'Castilla y León' },
+      { name: 'R. López de Heredia', country: 'Spagna', region: 'La Rioja' },
+      { name: 'Egon Müller', country: 'Germania', region: 'Mosella' },
+      { name: 'F.X. Pichler', country: 'Austria', region: 'Wachau' },
+      { name: 'Catena Zapata', country: 'Argentina', region: 'Mendoza' },
+      { name: 'Penfolds', country: 'Australia', region: 'South Australia' },
+      { name: 'Cloudy Bay', country: 'Nuova Zelanda', region: 'Marlborough' }
+    ];
+
+    const wineAppellationsByOrigin = {
+      'Italia': {
+        'Abruzzo': ['Montepulciano d\'Abruzzo DOC', 'Trebbiano d\'Abruzzo DOC', 'Cerasuolo d\'Abruzzo DOC', 'Colline Teramane Montepulciano d\'Abruzzo DOCG'],
+        'Alto Adige': ['Alto Adige DOC', 'Südtirol DOC', 'Santa Maddalena DOC', 'Terlano DOC'],
+        'Basilicata': ['Aglianico del Vulture DOC', 'Aglianico del Vulture Superiore DOCG'],
+        'Calabria': ['Cirò DOC', 'Melissa DOC', 'Terre di Cosenza DOP'],
+        'Campania': ['Taurasi DOCG', 'Greco di Tufo DOCG', 'Fiano di Avellino DOCG', 'Costa d\'Amalfi DOC', 'Campania IGT'],
+        'Emilia-Romagna': ['Lambrusco Grasparossa di Castelvetro DOC', 'Lambrusco di Sorbara DOC', 'Albana di Romagna DOCG', 'Sangiovese di Romagna DOC'],
+        'Friuli-Venezia Giulia': ['Collio DOC', 'Colli Orientali del Friuli DOC', 'Friuli Colli Orientali Picolit DOCG', 'Friuli Isonzo DOC', 'Venezia Giulia IGT'],
+        'Lazio': ['Frascati Superiore DOCG', 'Cesanese del Piglio DOCG', 'Est! Est!! Est!!! di Montefiascone DOC'],
+        'Liguria': ['Cinque Terre DOC', 'Pigato della Riviera Ligure di Ponente DOC', 'Rossese di Dolceacqua DOC'],
+        'Lombardia': ['Franciacorta DOCG', 'Valtellina Superiore DOCG', 'Valtellina Superiore Inferno DOCG', 'Valtellina Superiore Grumello DOCG', 'Valtellina Superiore Sassella DOCG', 'Sforzato di Valtellina DOCG', 'Curtefranca DOC', 'Lugana DOC', 'Oltrepò Pavese DOC'],
+        'Marche': ['Verdicchio dei Castelli di Jesi DOCG', 'Verdicchio di Matelica DOCG', 'Conero DOCG', 'Rosso Conero DOC'],
+        'Molise': ['Biferno DOC', 'Tintilia del Molise DOC'],
+        'Piemonte': ['Barolo DOCG', 'Barbaresco DOCG', 'Gattinara DOCG', 'Ghemme DOCG', 'Alta Langa DOCG', 'Barbera d\'Asti DOCG', 'Barbera d\'Alba DOC', 'Nebbiolo d\'Alba DOC', 'Langhe DOC', 'Roero DOCG', 'Roero Arneis DOCG', 'Dolcetto d\'Alba DOC', 'Asti Spumante DOCG', 'Moscato d\'Asti DOCG'],
+        'Puglia': ['Primitivo di Manduria DOC', 'Salice Salentino DOC', 'Castel del Monte DOC', 'Negroamaro di Terra d\'Otranto DOC', 'Puglia IGT'],
+        'Sardegna': ['Cannonau di Sardegna DOC', 'Vermentino di Gallura DOCG', 'Carignano del Sulcis DOC', 'Turriga IGT'],
+        'Sicilia': ['Etna DOC', 'Cerasuolo di Vittoria DOCG', 'Marsala DOC', 'Noto DOC', 'Menfi DOC', 'Pantelleria DOC', 'Terre Siciliane IGT'],
+        'Toscana': ['Brunello di Montalcino DOCG', 'Vino Nobile di Montepulciano DOCG', 'Chianti Classico DOCG', 'Chianti DOCG', 'Bolgheri DOC', 'Bolgheri Sassicaia DOC', 'Carmignano DOCG', 'Vernaccia di San Gimignano DOCG', 'Morellino di Scansano DOCG', 'Toscana IGT'],
+        'Trentino-Alto Adige': ['Trento DOC', 'Trentino DOC', 'Teroldego Rotaliano DOC', 'Marzemino DOC'],
+        'Umbria': ['Sagrantino di Montefalco DOCG', 'Montefalco Rosso DOC', 'Torgiano Rosso Riserva DOCG', 'Orvieto DOC'],
+        'Valle d\'Aosta': ['Valle d\'Aosta DOC', 'Torrette DOC', 'Fumin DOC', 'Chambave Muscat DOC'],
+        'Veneto': ['Amarone della Valpolicella DOCG', 'Valpolicella Classico Superiore DOC', 'Valpolicella Ripasso DOC', 'Soave DOC', 'Recioto della Valpolicella DOCG', 'Conegliano Valdobbiadene Prosecco Superiore DOCG', 'Asolo Prosecco DOCG', 'Prosecco DOC']
+      },
+      'Francia': {
+        'Champagne': ['Champagne AOC', 'Champagne Millésimé AOC', 'Coteaux Champenois AOC'],
+        'Borgogna': ['Bourgogne AOC', 'Chablis AOC', 'Premier Cru', 'Grand Cru', 'Gevrey-Chambertin AOC', 'Meursault AOC', 'Pommard AOC', 'Nuits-Saint-Georges AOC', 'Puligny-Montrachet AOC'],
+        'Bordeaux': ['Bordeaux AOC', 'Bordeaux Supérieur AOC', 'Médoc AOC', 'Margaux AOC', 'Pauillac AOC', 'Saint-Julien AOC', 'Saint-Émilion Grand Cru AOC', 'Pomerol AOC', 'Sauternes AOC'],
+        'Valle del Rodano': ['Côtes du Rhône AOC', 'Côtes du Rhône Villages AOC', 'Châteauneuf-du-Pape AOC', 'Hermitage AOC', 'Crozes-Hermitage AOC', 'Côte-Rôtie AOC', 'Gigondas AOC', 'Cornas AOC'],
+        'Alsazia': ['Alsace AOC', 'Alsace Grand Cru AOC', 'Crémant d\'Alsace AOC'],
+        'Loira': ['Sancerre AOC', 'Pouilly-Fumé AOC', 'Vouvray AOC', 'Muscadet Sèvre et Maine AOC', 'Chinon AOC'],
+        'Provenza': ['Côtes de Provence AOC', 'Bandol AOC', 'Palette AOC'],
+        'Languedoc-Roussillon': ['Coteaux du Languedoc AOC', 'Faugères AOC', 'Minervois AOC', 'Banyuls AOC']
+      },
+      'Spagna': {
+        'La Rioja': ['DOCa Rioja'],
+        'Castilla y León': ['DO Ribera del Duero', 'DO Toro', 'DO Rueda'],
+        'Catalogna': ['DO Cava', 'DOQ Priorat', 'DO Penedès', 'DO Montsant'],
+        'Galizia': ['DO Rías Baixas', 'DO Ribeira Sacra'],
+        'Andalusia': ['DO Jerez-Xérès-Sherry', 'DO Málaga']
+      },
+      'Germania': {
+        'Mosella': ['Mosel Qualitätswein', 'Mosel Prädikatswein'],
+        'Renania': ['Rheinhessen Qualitätswein', 'Rheingau Qualitätswein', 'Pfalz Qualitätswein', 'Nahe Qualitätswein'],
+        'Baden': ['Baden Qualitätswein']
+      },
+      'Portogallo': {
+        'Valle del Douro': ['DOC Douro', 'DOC Porto'],
+        'Dão e Bairrada': ['DOC Dão', 'DOC Bairrada'],
+        'Alentejo': ['DOC Alentejo'],
+        'Vinho Verde': ['DOC Vinho Verde']
+      },
+      'Svizzera': {
+        'Ticino': ['Ticino DOC', 'Merlot del Ticino DOC'],
+        'Vallese': ['Valais AOC', 'Fendant AOC', 'Cornalin AOC'],
+        'Vaud': ['Lavaux AOC', 'La Côte AOC'],
+        'Grigioni': ['Graubünden AOC', 'Bündner Herrschaft AOC'],
+        'Ginevra': ['Genève AOC']
+      },
+      'Austria': {
+        'Wachau': ['Wachau DAC'],
+        'Burgenland': ['Burgenland DAC', 'Neusiedlersee DAC'],
+        'Stiria': ['Südsteiermark DAC', 'Vulkanland Steiermark DAC'],
+        'Niederösterreich': ['Kamptal DAC', 'Kremstal DAC', 'Wagram DAC']
+      },
+      'Stati Uniti': {
+        'California': ['Napa Valley AVA', 'Sonoma County AVA', 'Paso Robles AVA', 'Santa Barbara County AVA'],
+        'Oregon': ['Willamette Valley AVA'],
+        'Washington': ['Columbia Valley AVA']
+      },
+      'Argentina': {
+        'Mendoza': ['Mendoza DOC', 'Luján de Cuyo DOC', 'Valle de Uco IG'],
+        'Salta': ['Cafayate']
+      },
+      'Cile': {
+        'Valle Central': ['Valle del Maipo DO', 'Valle de Colchagua DO', 'Valle de Casablanca DO']
+      },
+      'Australia': {
+        'South Australia': ['Barossa Valley', 'McLaren Vale', 'Coonawarra'],
+        'Victoria': ['Yarra Valley']
+      },
+      'Nuova Zelanda': {
+        'Marlborough': ['Marlborough GI'],
+        'Central Otago': ['Central Otago GI'],
+        'Hawke\'s Bay': ['Hawke\'s Bay GI']
+      },
+      'Sudafrica': {
+        'Western Cape': ['Stellenbosch WO', 'Paarl WO', 'Constantia WO', 'Swartland WO']
+      },
+      'Grecia': {
+        'Cicladi': ['Santorini PDO'],
+        'Macedonia': ['Naoussa PDO'],
+        'Peloponneso': ['Nemea PDO', 'Mantinia PDO']
+      },
+      'Croazia': {
+        'Istria': ['Hrvatska Istra'],
+        'Dalmazia': ['Dingač', 'Plavac Mali']
+      },
+      'Ungheria': {
+        'Tokaj': ['Tokaj PDO']
+      }
+    };
+
+    function switchTab(tab) {
+      currentTab = tab;
+      const isCellar = tab === 'cellar';
+
+      document.getElementById('view-cellar').classList.toggle('hidden', !isCellar);
+      document.getElementById('cellar-controls').classList.toggle('hidden', !isCellar);
+      document.getElementById('view-stats').classList.toggle('hidden', isCellar);
+
+      // Desktop tabs
+      document.getElementById('nav-cellar-desk').className = isCellar
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800/90 text-white transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+      document.getElementById('nav-stats-desk').className = !isCellar
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800/90 text-white transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+
+      // Mobile tabs
+      document.getElementById('nav-cellar-mob').className = isCellar
+        ? 'flex flex-col items-center gap-0.5 text-rose-400'
+        : 'flex flex-col items-center gap-0.5 text-zinc-500';
+      document.getElementById('nav-stats-mob').className = !isCellar
+        ? 'flex flex-col items-center gap-0.5 text-rose-400'
+        : 'flex flex-col items-center gap-0.5 text-zinc-500';
+
+      if (!isCellar) renderStats();
+    }
+
+    function getMergedOriginTree() {
+      const tree = {};
+      for (const [country, regionsObj] of Object.entries(wineAppellationsByOrigin)) {
+        tree[country] = {};
+        for (const [region, apps] of Object.entries(regionsObj)) {
+          tree[country][region] = new Set(apps);
+        }
+      }
+      for (const b of allBottles) {
+        const c = b.country ? b.country.trim() : '';
+        const r = b.region ? b.region.trim() : '';
+        const a = b.appellation ? b.appellation.trim() : '';
+        if (!c && !r && !a) continue;
+
+        const targetCountry = c
+          ? (Object.keys(tree).find(k => k.toLowerCase() === c.toLowerCase()) || c)
+          : '_Altro';
+        if (!tree[targetCountry]) tree[targetCountry] = {};
+
+        const targetRegion = r
+          ? (Object.keys(tree[targetCountry]).find(k => k.toLowerCase() === r.toLowerCase()) || r)
+          : '_Generico';
+        if (!tree[targetCountry][targetRegion]) tree[targetCountry][targetRegion] = new Set();
+
+        if (a) tree[targetCountry][targetRegion].add(a);
+      }
+      return tree;
+    }
+
+    function populateOriginDatalists() {
+      const tree = getMergedOriginTree();
+      const countryDl = document.getElementById('dl-countries');
+      const countries = Object.keys(tree).filter(c => c !== '_Altro').sort((a, b) => a.localeCompare(b, 'it'));
+      countryDl.innerHTML = countries.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+      updateAppellationSuggestions();
+      updateProducerSuggestions();
+      updateGrapeSuggestions();
+    }
+
+    function updateProducerSuggestions() {
+      const producerDl = document.getElementById('dl-producers');
+      const userProducers = allBottles.map(b => b.producer).filter(Boolean);
+      const catalogProducers = baseProducersCatalog.map(p => p.name);
+      const merged = [...new Set([...userProducers, ...catalogProducers])].sort((a, b) => a.localeCompare(b, 'it'));
+      producerDl.innerHTML = merged.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+    }
+
+    function updateGrapeSuggestions() {
+      const grapeDl = document.getElementById('dl-grapes');
+      const userGrapes = allBottles.map(b => b.grapes).filter(Boolean);
+      const merged = [...new Set([...userGrapes, ...baseGrapesCatalog])].sort((a, b) => a.localeCompare(b, 'it'));
+      grapeDl.innerHTML = merged.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
+    }
+
+    function handleProducerAutofill() {
+      const inputVal = document.getElementById('f-producer').value.trim();
+      if (!inputVal) return;
+
+      const countryEl = document.getElementById('f-country');
+      const regionEl = document.getElementById('f-region');
+
+      const userMatch = allBottles.find(b => b.producer && b.producer.toLowerCase() === inputVal.toLowerCase() && (b.country || b.region));
+      if (userMatch) {
+        if (!countryEl.value && userMatch.country) countryEl.value = userMatch.country;
+        if (!regionEl.value && userMatch.region) regionEl.value = userMatch.region;
+        updateAppellationSuggestions();
+        return;
+      }
+
+      const catalogMatch = baseProducersCatalog.find(p => p.name.toLowerCase() === inputVal.toLowerCase());
+      if (catalogMatch) {
+        if (!countryEl.value && catalogMatch.country) countryEl.value = catalogMatch.country;
+        if (!regionEl.value && catalogMatch.region) regionEl.value = catalogMatch.region;
+        updateAppellationSuggestions();
+      }
+    }
+
+    function updateAppellationSuggestions() {
+      const tree = getMergedOriginTree();
+      const countryInput = document.getElementById('f-country').value.trim();
+      const regionInput = document.getElementById('f-region').value.trim();
+      const regionDl = document.getElementById('dl-regions');
+      const appDl = document.getElementById('dl-appellations');
+
+      const matchedCountryKey = Object.keys(tree).find(k => k !== '_Altro' && k.toLowerCase() === countryInput.toLowerCase());
+
+      let regions = [];
+      if (matchedCountryKey) {
+        regions = Object.keys(tree[matchedCountryKey]).filter(r => r !== '_Generico');
+      } else {
+        regions = Object.values(tree).flatMap(rObj => Object.keys(rObj)).filter(r => r !== '_Generico');
+      }
+      regionDl.innerHTML = [...new Set(regions)].sort((a, b) => a.localeCompare(b, 'it')).map(r => `<option value="${escapeHtml(r)}"></option>`).join('');
+
+      let appellations = [];
+      if (matchedCountryKey) {
+        const countryMap = tree[matchedCountryKey];
+        const matchedRegionKey = Object.keys(countryMap).find(r => r !== '_Generico' && r.toLowerCase() === regionInput.toLowerCase());
+        appellations = matchedRegionKey ? [...countryMap[matchedRegionKey]] : Object.values(countryMap).flatMap(set => [...set]);
+      } else if (regionInput) {
+        for (const countryMap of Object.values(tree)) {
+          const matchedRegionKey = Object.keys(countryMap).find(r => r !== '_Generico' && r.toLowerCase() === regionInput.toLowerCase());
+          if (matchedRegionKey) appellations.push(...countryMap[matchedRegionKey]);
+        }
+      }
+
+      if (appellations.length === 0) {
+        appellations = Object.values(tree).flatMap(rObj => Object.values(rObj).flatMap(set => [...set]));
+      }
+      appDl.innerHTML = [...new Set(appellations)].sort((a, b) => a.localeCompare(b, 'it')).map(a => `<option value="${escapeHtml(a)}"></option>`).join('');
+    }
+
+    async function init() {
+      populateOriginDatalists();
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      toggleScreens(session);
+
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        toggleScreens(session);
+      });
+    }
+
+    function toggleScreens(session) {
+      if (session) {
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        loadBottles();
+      } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('app-screen').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = 'Credenziali non valide: ' + error.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+    }
+
+    async function loadBottles() {
+      document.getElementById('loading-state').classList.remove('hidden');
+      const { data, error } = await supabaseClient
+        .from('bottles')
+        .select('*')
+        .order('producer', { ascending: true })
+        .order('vintage', { ascending: true });
+
+      document.getElementById('loading-state').classList.add('hidden');
+      if (error) {
+        alert('Errore nel caricamento: ' + error.message);
+        return;
+      }
+      allBottles = data || [];
+      populateOriginDatalists();
+      updateHeaderSummary();
+      renderBottles();
+      if (currentTab === 'stats') renderStats();
+    }
+
+    function updateHeaderSummary() {
+      const totalBottles = allBottles.reduce((sum, b) => sum + (b.quantity || 0), 0);
+      const totalValue = allBottles.reduce((sum, b) => {
+        const unitVal = b.estimated_value ?? b.purchase_price ?? 0;
+        return sum + (unitVal * (b.quantity || 0));
+      }, 0);
+      const formattedVal = totalValue.toLocaleString('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      document.getElementById('header-subtitle').textContent = `${totalBottles} bottiglie • Valore stimato € ${formattedVal}`;
+    }
+
+    function setFilter(type) {
+      currentFilter = type;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isSelected = btn.dataset.type === type;
+        if (isSelected) {
+          btn.classList.add('bg-zinc-100', 'text-zinc-900');
+          btn.classList.remove('bg-[#151318]', 'text-zinc-400', 'border', 'border-[#27232d]');
+        } else {
+          btn.classList.remove('bg-zinc-100', 'text-zinc-900');
+          btn.classList.add('bg-[#151318]', 'text-zinc-400', 'border', 'border-[#27232d]');
+        }
+      });
+      renderBottles();
+    }
+
+    function renderBottles() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const sortBy = document.getElementById('sort-select').value;
+      const container = document.getElementById('bottles-list');
+      const emptyState = document.getElementById('empty-state');
+
+      let filtered = allBottles.filter(b => {
+        const matchesType = currentFilter === 'Tutti' || b.type === currentFilter;
+        const matchesQuery = !query || [b.producer, b.name, b.vintage, b.country, b.region, b.appellation, b.grapes, b.notes]
+          .some(field => field && field.toLowerCase().includes(query));
+        return matchesType && matchesQuery;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'vintage_asc') return (a.vintage || '9999').localeCompare(b.vintage || '9999');
+        if (sortBy === 'vintage_desc') return (b.vintage || '0000').localeCompare(a.vintage || '0000');
+        if (sortBy === 'value_desc') return ((b.estimated_value ?? b.purchase_price ?? 0) - (a.estimated_value ?? a.purchase_price ?? 0));
+        if (sortBy === 'qty_desc') return ((b.quantity || 0) - (a.quantity || 0));
+        return (a.producer || '').localeCompare(b.producer || '', 'it') || (a.vintage || '').localeCompare(b.vintage || '');
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      container.innerHTML = filtered.map(b => {
+        const vis = typeVisuals[b.type] || { stripe: 'bg-zinc-600', badge: 'bg-zinc-800 text-zinc-300 border-zinc-700' };
+        const priceDisplay = b.estimated_value ? `€ ${b.estimated_value}` : (b.purchase_price ? `€ ${b.purchase_price}` : '');
+        const originParts = [b.country, b.region, b.appellation].filter(Boolean).join(' • ');
+        const isZero = b.quantity === 0;
+
+        return `
+          <div class="wine-card relative overflow-hidden rounded-2xl p-4 pl-5 flex flex-col justify-between transition ${isZero ? 'opacity-45' : ''}">
+            <!-- Banda colore tipologia -->
+            <div class="absolute left-0 top-0 bottom-0 w-1.5 ${vis.stripe}"></div>
+
+            <div onclick="editBottleById('${b.id}')" class="cursor-pointer">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider truncate">${escapeHtml(b.producer)}</p>
+                  <h3 class="text-base font-semibold text-white mt-0.5 leading-snug">
+                    ${escapeHtml(b.name)}
+                    ${b.vintage ? `<span class="inline-block ml-1.5 px-2 py-0.5 text-xs font-bold rounded-md bg-[#241f2b] text-rose-300 border border-rose-800/30">${escapeHtml(b.vintage)}</span>` : ''}
+                  </h3>
+                </div>
+                <span class="text-[10px] font-medium px-2.5 py-1 rounded-lg border ${vis.badge} shrink-0">${escapeHtml(b.type)}</span>
+              </div>
+
+              ${originParts ? `<p class="text-xs text-zinc-400 mt-2.5 flex items-center gap-1.5"><span>📍</span><span>${escapeHtml(originParts)}</span></p>` : ''}
+              ${b.grapes ? `<p class="text-xs text-zinc-300/90 mt-1.5 flex items-center gap-1.5"><span>🍇</span><span>${escapeHtml(b.grapes)}</span></p>` : ''}
+
+              <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                ${b.format && b.format !== '0.75L' ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-950/50 text-amber-300 border border-amber-700/30 font-medium">${escapeHtml(b.format)}</span>` : ''}
+                ${priceDisplay ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#1e1b24] text-zinc-200 border border-[#2d2836] font-medium">${priceDisplay}</span>` : ''}
+              </div>
+
+              ${b.notes ? `<p class="text-xs text-zinc-500 mt-2.5 line-clamp-2 italic border-l-2 border-[#2a2531] pl-2.5">${escapeHtml(b.notes)}</p>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between mt-3.5 pt-2.5 border-t border-[#221e27]">
+              <button onclick="editBottleById('${b.id}')" class="text-xs text-zinc-400 hover:text-rose-300 transition">Dettagli / Modifica</button>
+              <div class="flex items-center bg-[#0e0c10] border border-[#26222c] rounded-xl p-0.5">
+                <button onclick="changeQty('${b.id}', ${b.quantity - 1})" class="w-7 h-7 rounded-lg hover:bg-[#1e1a24] active:bg-[#2a2532] flex items-center justify-center text-sm font-bold text-zinc-300 transition">−</button>
+                <span class="text-sm font-semibold w-8 text-center text-white">${b.quantity}</span>
+                <button onclick="changeQty('${b.id}', ${b.quantity + 1})" class="w-7 h-7 rounded-lg hover:bg-[#1e1a24] active:bg-[#2a2532] flex items-center justify-center text-sm font-bold text-zinc-300 transition">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const inStock = allBottles.filter(b => (b.quantity || 0) > 0);
+      const totalBottles = inStock.reduce((s, b) => s + b.quantity, 0);
+      const activeLabels = inStock.length;
+      const totalSpent = inStock.reduce((s, b) => s + ((b.purchase_price || 0) * b.quantity), 0);
+      const totalValue = inStock.reduce((s, b) => s + ((b.estimated_value ?? b.purchase_price ?? 0) * b.quantity), 0);
+
+      document.getElementById('kpi-bottles').textContent = totalBottles;
+      document.getElementById('kpi-labels').textContent = activeLabels;
+      document.getElementById('kpi-spent').textContent = '€ ' + totalSpent.toLocaleString('it-IT', { maximumFractionDigits: 0 });
+      document.getElementById('kpi-value').textContent = '€ ' + totalValue.toLocaleString('it-IT', { maximumFractionDigits: 0 });
+
+      // Raggruppamento per Tipologia
+      const typeOrder = ['Rosso', 'Bianco', 'Bollicine', 'Rosato', 'Dolce'];
+      const typeHtml = typeOrder.map(t => {
+        const count = inStock.filter(b => b.type === t).reduce((s, b) => s + b.quantity, 0);
+        const pct = totalBottles > 0 ? Math.round((count / totalBottles) * 100) : 0;
+        const barColor = (typeVisuals[t] && typeVisuals[t].bar) || 'bg-zinc-500';
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-zinc-300 font-medium">${t}</span>
+              <span class="text-zinc-400">${count} bott. (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-[#0e0c10] rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('stats-by-type').innerHTML = typeHtml;
+
+      // Helper per raggruppamento generico
+      const renderGroupBars = (keyFn, containerId) => {
+        const map = {};
+        inStock.forEach(b => {
+          const k = keyFn(b) || 'Non specificato';
+          map[k] = (map[k] || 0) + b.quantity;
+        });
+        const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        if (sorted.length === 0) {
+          document.getElementById(containerId).innerHTML = '<p class="text-xs text-zinc-500">Nessun dato disponibile.</p>';
+          return;
+        }
+        document.getElementById(containerId).innerHTML = sorted.map(([label, count]) => {
+          const pct = totalBottles > 0 ? Math.round((count / totalBottles) * 100) : 0;
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-zinc-300 truncate pr-2">${escapeHtml(label)}</span>
+                <span class="text-zinc-400 shrink-0">${count} (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#0e0c10] rounded-full overflow-hidden">
+                <div class="h-full bg-rose-700 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      renderGroupBars(b => b.country, 'stats-by-country');
+      renderGroupBars(b => b.region, 'stats-by-region');
+    }
+
+    async function changeQty(id, newQty) {
+      if (newQty < 0) return;
+      const idx = allBottles.findIndex(b => b.id === id);
+      if (idx !== -1) {
+        allBottles[idx].quantity = newQty;
+        updateHeaderSummary();
+        renderBottles();
+        if (currentTab === 'stats') renderStats();
+      }
+      const { error } = await supabaseClient.from('bottles').update({ quantity: newQty }).eq('id', id);
+      if (error) {
+        alert('Errore aggiornamento quantità');
+        loadBottles();
+      }
+    }
+
+    function openModal() {
+      document.getElementById('modal-title').textContent = 'Nuova Bottiglia';
+      document.getElementById('bottle-form').reset();
+      document.getElementById('bottle-id').value = '';
+      document.getElementById('f-quantity').value = 1;
+      document.getElementById('f-format').value = '0.75L';
+      document.getElementById('delete-btn').classList.add('hidden');
+      updateAppellationSuggestions();
+      document.getElementById('bottle-modal').classList.remove('hidden');
+    }
+
+    function editBottleById(id) {
+      const b = allBottles.find(item => item.id === id);
+      if (!b) return;
+      document.getElementById('modal-title').textContent = 'Modifica Bottiglia';
+      document.getElementById('bottle-id').value = b.id;
+      document.getElementById('f-producer').value = b.producer || '';
+      document.getElementById('f-name').value = b.name || '';
+      document.getElementById('f-vintage').value = b.vintage || '';
+      document.getElementById('f-type').value = b.type || 'Rosso';
+      document.getElementById('f-format').value = b.format || '0.75L';
+      document.getElementById('f-country').value = b.country || '';
+      document.getElementById('f-region').value = b.region || '';
+      document.getElementById('f-appellation').value = b.appellation || '';
+      document.getElementById('f-grapes').value = b.grapes || '';
+      document.getElementById('f-quantity').value = b.quantity ?? 1;
+      document.getElementById('f-purchase').value = b.purchase_price ?? '';
+      document.getElementById('f-value').value = b.estimated_value ?? '';
+      document.getElementById('f-notes').value = b.notes || '';
+      document.getElementById('delete-btn').classList.remove('hidden');
+      updateAppellationSuggestions();
+      document.getElementById('bottle-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('bottle-modal').classList.add('hidden');
+    }
+
+    function openInfoModal() {
+      document.getElementById('info-modal').classList.remove('hidden');
+    }
+
+    function closeInfoModal() {
+      document.getElementById('info-modal').classList.add('hidden');
+    }
+
+    document.getElementById('bottle-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('bottle-id').value;
+      const purchaseVal = document.getElementById('f-purchase').value;
+      const estVal = document.getElementById('f-value').value;
+
+      const payload = {
+        producer: document.getElementById('f-producer').value.trim(),
+        name: document.getElementById('f-name').value.trim(),
+        vintage: document.getElementById('f-vintage').value.trim() || null,
+        type: document.getElementById('f-type').value,
+        format: document.getElementById('f-format').value,
+        country: document.getElementById('f-country').value.trim() || null,
+        region: document.getElementById('f-region').value.trim() || null,
+        appellation: document.getElementById('f-appellation').value.trim() || null,
+        grapes: document.getElementById('f-grapes').value.trim() || null,
+        quantity: parseInt(document.getElementById('f-quantity').value, 10) || 0,
+        purchase_price: purchaseVal !== '' ? parseFloat(purchaseVal) : null,
+        estimated_value: estVal !== '' ? parseFloat(estVal) : null,
+        notes: document.getElementById('f-notes').value.trim() || null
+      };
+
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Salvataggio...';
+
+      let error;
+      if (id) {
+        ({ error } = await supabaseClient.from('bottles').update(payload).eq('id', id));
+      } else {
+        ({ error } = await supabaseClient.from('bottles').insert([payload]));
+      }
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Salva';
+
+      if (error) {
+        alert('Errore: ' + error.message);
+      } else {
+        closeModal();
+        loadBottles();
+      }
+    });
+
+    async function deleteBottle() {
+      const id = document.getElementById('bottle-id').value;
+      if (!id || !confirm('Vuoi eliminare definitivamente questa etichetta?')) return;
+
+      const { error } = await supabaseClient.from('bottles').delete().eq('id', id);
+      if (error) {
+        alert('Errore eliminazione: ' + error.message);
+      } else {
+        closeModal();
+        loadBottles();
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    init();
+  </script>
+</body>
+</html>
