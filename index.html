@@ -409,10 +409,25 @@
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs text-muted mb-1">Uvaggio</label>
-            <input type="text" id="f-grapes" list="dl-grapes" placeholder="es. 100% Nebbiolo, oppure Chardonnay 70%, Pinot Nero 30%" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+          <!-- COSTRUTTORE UVAGGIO AL 100% -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-xs text-muted">Uvaggio (totale 100% se compilato)</label>
+              <span id="grapes-total-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md pill-box text-muted">Nessun vitigno</span>
+            </div>
+
+            <div id="grapes-rows-container" class="space-y-2"></div>
             <datalist id="dl-grapes"></datalist>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <button type="button" onclick="addGrapeRow()" class="surface-btn px-2.5 py-1.5 rounded-xl text-xs font-medium">
+                + Aggiungi vitigno
+              </button>
+              <button type="button" id="autofill-100-btn" onclick="autofillRemainingGrapePct()" class="hidden text-[11px] text-amber-400 hover:text-amber-300 px-2.5 py-1.5 rounded-xl border border-amber-700/40 bg-amber-950/20">
+                Completa al 100%
+              </button>
+            </div>
+            <p id="grapes-error-msg" class="hidden text-xs text-rose-400"></p>
           </div>
         </div>
 
@@ -585,7 +600,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-semibold text-strong">La Mia Cantina</h2>
-          <p class="text-xs text-muted">Versione 0.6.0 • Mappa Spazi, Backup & Filtri</p>
+          <p class="text-xs text-muted">Versione 0.6.1 • Uvaggio 100%, Mappa & Backup</p>
         </div>
         <button onclick="closeInfoModal()" class="surface-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">✕</button>
       </div>
@@ -610,7 +625,11 @@
         <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Storico Versioni</h3>
         <div class="text-xs space-y-2.5 text-main">
           <div>
-            <p class="font-semibold text-rose-500">v0.6.0 — Mappa Spazi & Griglia Slot</p>
+            <p class="font-semibold text-rose-500">v0.6.1 — Costruttore Uvaggio con Vincolo 100%</p>
+            <p class="text-muted">Composizione vitigni a percentuali con conteggio live, completamento automatico e blocco salvataggio se la somma non è 100%.</p>
+          </div>
+          <div class="pt-2 border-t border-hairline">
+            <p class="font-semibold text-strong">v0.6.0 — Mappa Spazi & Griglia Slot</p>
             <p class="text-muted">Configurazione spazi (ripiani × posti), vista grafica colorata per tipologia e assegnazione rapida agli slot.</p>
           </div>
           <div class="pt-2 border-t border-hairline">
@@ -620,10 +639,6 @@
           <div class="pt-2 border-t border-hairline">
             <p class="font-semibold text-strong">v0.5.3 — Esportazione CSV/JSON & Filtro Solo Disponibili</p>
             <p class="text-muted">Download rapido dell'intera cantina in CSV o JSON e interruttore per nascondere le bottiglie finite.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.5.2 — Multi-utente & Tema Chiaro/Scuro/Auto</p>
-            <p class="text-muted">Registrazione, recupero password, isolamento dati per utente e tema adattivo.</p>
           </div>
         </div>
       </div>
@@ -646,7 +661,7 @@
     let currentFilter = 'Tutti';
     let currentTab = 'cellar';
     let authMode = 'login';
-    let activeSlotContext = null; // { unitId, row, col, bottle }
+    let activeSlotContext = null;
 
     const IN_STOCK_STORAGE_KEY = 'cantina_in_stock_only';
     let inStockOnly = localStorage.getItem(IN_STOCK_STORAGE_KEY) === 'true';
@@ -771,7 +786,7 @@
     const baseGrapesCatalog = [
       'Nebbiolo', 'Barbera', 'Dolcetto', 'Chardonnay', 'Pinot Nero', 'Pinot Bianco',
       'Sangiovese', 'Cabernet Sauvignon', 'Merlot', 'Cabernet Franc', 'Syrah',
-      'Corvina, Rondinella, Molinara', 'Nerello Mascalese', 'Carricante',
+      'Corvina', 'Rondinella', 'Molinara', 'Nerello Mascalese', 'Carricante',
       'Pinot Meunier', 'Sauvignon Blanc', 'Riesling', 'Gewürztraminer',
       'Pinot Grigio', 'Friulano', 'Verdicchio', 'Montepulciano', 'Aglianico',
       'Primitivo', 'Negroamaro', 'Cannonau', 'Vermentino', 'Sagrantino',
@@ -932,6 +947,161 @@
         'Tokaj': ['Tokaj PDO']
       }
     };
+
+    // ==========================
+    // COSTRUTTORE UVAGGIO AL 100%
+    // ==========================
+    function parseGrapesString(str) {
+      if (!str || !str.trim()) return [];
+      const parts = str.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+      const parsed = [];
+      for (const part of parts) {
+        let m = part.match(/^(\d+(?:[.,]\d+)?)\s*%\s*(.+)$/);
+        if (m) {
+          parsed.push({ name: m[2].trim(), pct: parseFloat(m[1].replace(',', '.')) });
+          continue;
+        }
+        m = part.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*%$/);
+        if (m) {
+          parsed.push({ name: m[1].trim(), pct: parseFloat(m[2].replace(',', '.')) });
+          continue;
+        }
+        parsed.push({ name: part, pct: parts.length === 1 ? 100 : '' });
+      }
+      return parsed;
+    }
+
+    function addGrapeRow(name = '', pct = '') {
+      const container = document.getElementById('grapes-rows-container');
+      const row = document.createElement('div');
+      row.className = 'grape-row flex items-center gap-2';
+      row.innerHTML = `
+        <input type="text" list="dl-grapes" value="${escapeHtml(name)}" oninput="updateGrapesSummary()" placeholder="Vitigno (es. Chardonnay)" class="grape-name flex-1 min-w-0 surface-input rounded-xl px-3 py-2 text-sm" />
+        <div class="relative w-24 shrink-0">
+          <input type="number" min="0" max="100" step="0.5" value="${pct !== '' ? pct : ''}" oninput="updateGrapesSummary()" placeholder="%" class="grape-pct w-full surface-input rounded-xl pl-2.5 pr-6 py-2 text-sm text-right" />
+          <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted">%</span>
+        </div>
+        <button type="button" onclick="removeGrapeRow(this)" title="Rimuovi vitigno" class="surface-btn w-8 h-9 rounded-xl text-xs flex items-center justify-center shrink-0">✕</button>
+      `;
+      container.appendChild(row);
+      updateGrapesSummary();
+    }
+
+    function removeGrapeRow(btn) {
+      const row = btn.closest('.grape-row');
+      if (row) row.remove();
+      updateGrapesSummary();
+    }
+
+    function setGrapeRowsFromString(str) {
+      const container = document.getElementById('grapes-rows-container');
+      container.innerHTML = '';
+      const items = parseGrapesString(str);
+      items.forEach(item => addGrapeRow(item.name, item.pct));
+      updateGrapesSummary();
+    }
+
+    function getGrapeRowsData() {
+      const rows = [...document.querySelectorAll('#grapes-rows-container .grape-row')];
+      return rows.map(r => {
+        const name = r.querySelector('.grape-name').value.trim();
+        const rawPct = r.querySelector('.grape-pct').value.trim();
+        const pct = rawPct === '' ? NaN : parseFloat(rawPct);
+        return { rowEl: r, name, pct };
+      }).filter(item => item.name !== '' || !Number.isNaN(item.pct));
+    }
+
+    function updateGrapesSummary() {
+      const items = getGrapeRowsData();
+      const badge = document.getElementById('grapes-total-badge');
+      const errEl = document.getElementById('grapes-error-msg');
+      const autoBtn = document.getElementById('autofill-100-btn');
+
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+
+      if (items.length === 0) {
+        badge.textContent = 'Nessun vitigno';
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md pill-box text-muted';
+        autoBtn.classList.add('hidden');
+        return;
+      }
+
+      const validNums = items.filter(i => !Number.isNaN(i.pct));
+      const sum = Math.round(validNums.reduce((s, i) => s + i.pct, 0) * 100) / 100;
+      const diff = Math.round((100 - sum) * 100) / 100;
+      const hasMissingNames = items.some(i => !i.name);
+      const hasMissingPcts = items.some(i => Number.isNaN(i.pct) || i.pct <= 0);
+
+      if (sum === 100 && !hasMissingNames && !hasMissingPcts) {
+        badge.textContent = '100% ✓';
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-950/60 text-emerald-400 border border-emerald-700/40';
+        autoBtn.classList.add('hidden');
+      } else if (sum < 100) {
+        badge.textContent = `${sum}% (manca ${diff}%)`;
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-950/60 text-amber-300 border border-amber-700/40';
+        autoBtn.classList.toggle('hidden', diff <= 0);
+      } else {
+        badge.textContent = `${sum}% (eccesso ${Math.abs(diff)}%)`;
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-950/70 text-rose-300 border border-rose-700/50';
+        autoBtn.classList.add('hidden');
+      }
+    }
+
+    function autofillRemainingGrapePct() {
+      const rows = [...document.querySelectorAll('#grapes-rows-container .grape-row')];
+      if (!rows.length) return;
+
+      let sumOthers = 0;
+      let targetInput = null;
+
+      rows.forEach((r, idx) => {
+        const val = parseFloat(r.querySelector('.grape-pct').value);
+        if (Number.isNaN(val) || val === 0) {
+          targetInput = r.querySelector('.grape-pct');
+        } else if (idx === rows.length - 1 && !targetInput) {
+          targetInput = r.querySelector('.grape-pct');
+        } else {
+          sumOthers += val;
+        }
+      });
+
+      if (targetInput) {
+        const rem = Math.max(0, Math.round((100 - sumOthers) * 100) / 100);
+        targetInput.value = rem;
+        updateGrapesSummary();
+      }
+    }
+
+    function validateAndBuildGrapesString() {
+      const items = getGrapeRowsData();
+      const errEl = document.getElementById('grapes-error-msg');
+      if (items.length === 0) {
+        return { ok: true, value: null };
+      }
+
+      if (items.some(i => !i.name)) {
+        errEl.textContent = 'Inserisci il nome del vitigno su tutte le righe compilate.';
+        errEl.classList.remove('hidden');
+        return { ok: false };
+      }
+
+      if (items.some(i => Number.isNaN(i.pct) || i.pct <= 0 || i.pct > 100)) {
+        errEl.textContent = 'Ogni vitigno deve avere una percentuale maggiore di 0% e non superiore a 100%.';
+        errEl.classList.remove('hidden');
+        return { ok: false };
+      }
+
+      const sum = Math.round(items.reduce((s, i) => s + i.pct, 0) * 100) / 100;
+      if (sum !== 100) {
+        errEl.textContent = `La somma dell'uvaggio è ${sum}%: deve essere esattamente 100% per poter salvare.`;
+        errEl.classList.remove('hidden');
+        return { ok: false };
+      }
+
+      const formatted = items.map(i => `${i.pct}% ${i.name}`).join(', ');
+      return { ok: true, value: formatted };
+    }
 
     function setAuthMode(mode) {
       authMode = mode;
@@ -1100,8 +1270,8 @@
 
     function updateGrapeSuggestions() {
       const grapeDl = document.getElementById('dl-grapes');
-      const userGrapes = allBottles.map(b => b.grapes).filter(Boolean);
-      const merged = [...new Set([...userGrapes, ...baseGrapesCatalog])].sort((a, b) => a.localeCompare(b, 'it'));
+      const extractedUserGrapes = allBottles.flatMap(b => parseGrapesString(b.grapes || '').map(g => g.name)).filter(Boolean);
+      const merged = [...new Set([...extractedUserGrapes, ...baseGrapesCatalog])].sort((a, b) => a.localeCompare(b, 'it'));
       grapeDl.innerHTML = merged.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
     }
 
@@ -1791,6 +1961,7 @@
       document.getElementById('f-quantity').value = 1;
       document.getElementById('f-format').value = '0.75L';
       document.getElementById('delete-btn').classList.add('hidden');
+      setGrapeRowsFromString('');
       populateStorageUnitSelects('', '', '');
       updateAppellationSuggestions();
       document.getElementById('bottle-modal').classList.remove('hidden');
@@ -1809,7 +1980,7 @@
       document.getElementById('f-country').value = b.country || '';
       document.getElementById('f-region').value = b.region || '';
       document.getElementById('f-appellation').value = b.appellation || '';
-      document.getElementById('f-grapes').value = b.grapes || '';
+      setGrapeRowsFromString(b.grapes || '');
       document.getElementById('f-location').value = b.location || '';
       document.getElementById('f-quantity').value = b.quantity ?? 1;
       document.getElementById('f-purchase').value = b.purchase_price ?? '';
@@ -1885,7 +2056,7 @@
       }
       const backup = {
         exported_at: new Date().toISOString(),
-        app_version: '0.6.0',
+        app_version: '0.6.1',
         total_labels: allBottles.length,
         total_bottles: allBottles.reduce((s, b) => s + (b.quantity || 0), 0),
         storage_units: storageUnits.map(({ id, user_id, created_at, ...rest }) => rest),
@@ -1900,6 +2071,12 @@
 
     document.getElementById('bottle-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      const grapesCheck = validateAndBuildGrapesString();
+      if (!grapesCheck.ok) {
+        return;
+      }
+
       const id = document.getElementById('bottle-id').value;
       const purchaseVal = document.getElementById('f-purchase').value;
       const estVal = document.getElementById('f-value').value;
@@ -1920,7 +2097,7 @@
         country: document.getElementById('f-country').value.trim() || null,
         region: document.getElementById('f-region').value.trim() || null,
         appellation: document.getElementById('f-appellation').value.trim() || null,
-        grapes: document.getElementById('f-grapes').value.trim() || null,
+        grapes: grapesCheck.value,
         location: typedLocation || (selectedUnit ? selectedUnit.name : null),
         storage_unit_id: hasSlot ? unitId : null,
         slot_row: hasSlot ? parseInt(rowVal, 10) : null,
