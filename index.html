@@ -166,6 +166,7 @@
 
         <div class="hidden sm:flex items-center pill-box rounded-xl p-1">
           <button onclick="switchTab('cellar')" id="nav-cellar-desk" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800 text-white transition">Cantina</button>
+          <button onclick="switchTab('map')" id="nav-map-desk" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-strong transition">Mappa</button>
           <button onclick="switchTab('stats')" id="nav-stats-desk" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-strong transition">Panoramica</button>
         </div>
 
@@ -186,11 +187,14 @@
       </div>
 
       <div id="cellar-controls" class="mt-3.5 space-y-2.5">
-        <div class="flex gap-2">
-          <div class="relative flex-1">
+        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+          <div class="relative flex-1 min-w-[200px]">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-subtle text-xs">🔍</span>
-            <input type="text" id="search-input" oninput="renderBottles()" placeholder="Cerca produttore, vino, annata, vitigno, zona..." class="w-full surface-input rounded-xl pl-8 pr-3.5 py-2 text-sm transition" />
+            <input type="text" id="search-input" oninput="renderBottles()" placeholder="Cerca produttore, vino, annata, posizione..." class="w-full surface-input rounded-xl pl-8 pr-3.5 py-2 text-sm transition" />
           </div>
+          <select id="location-filter" onchange="renderBottles()" title="Filtra per posizione" class="surface-input rounded-xl px-2.5 py-2 text-xs">
+            <option value="Tutte">Tutte le posizioni</option>
+          </select>
           <select id="sort-select" onchange="renderBottles()" title="Ordina per" class="surface-input rounded-xl px-2.5 py-2 text-xs">
             <option value="producer">A–Z Produttore</option>
             <option value="vintage_asc">Annata ↑</option>
@@ -228,6 +232,7 @@
       </div>
     </header>
 
+    <!-- VISTA CANTINA -->
     <main id="view-cellar" class="p-4">
       <div id="loading-state" class="text-center py-16 text-sm text-subtle">Caricamento cantina...</div>
       <div id="empty-state" class="hidden text-center py-16 surface-card rounded-3xl p-8">
@@ -239,6 +244,39 @@
       <div id="bottles-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
     </main>
 
+    <!-- VISTA MAPPA SPAZI & SLOT -->
+    <section id="view-map" class="hidden p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-strong">Mappa Spazi & Collocazione</h2>
+          <p class="text-xs text-muted mt-0.5">Imposta cantinette, frighi o scaffali e tocca uno slot per assegnare o gestire un vino.</p>
+        </div>
+        <button type="button" onclick="openUnitModal()" class="bg-gradient-to-r from-rose-800 to-rose-700 hover:from-rose-700 hover:to-rose-600 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition shadow-md">
+          + Nuovo Spazio
+        </button>
+      </div>
+
+      <div id="map-empty-units" class="hidden surface-card rounded-3xl p-8 text-center space-y-3">
+        <p class="text-3xl">🗄️</p>
+        <h3 class="text-base font-semibold text-strong">Nessuno spazio configurato</h3>
+        <p class="text-xs text-muted max-w-md mx-auto">Crea il tuo primo spazio (ad esempio una cantinetta frigo o uno scaffale) indicando ripiani e posti per ripiano per mappare visivamente le bottiglie.</p>
+        <button type="button" onclick="openUnitModal()" class="bg-rose-800 hover:bg-rose-700 text-white text-xs font-medium px-4 py-2.5 rounded-xl transition">
+          Configura il primo spazio
+        </button>
+      </div>
+
+      <div id="map-units-container" class="space-y-4"></div>
+
+      <div id="unassigned-bottles-box" class="hidden surface-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Bottiglie senza slot assegnato</h3>
+          <span id="unassigned-count" class="text-xs text-muted">0</span>
+        </div>
+        <div id="unassigned-bottles-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- VISTA PANORAMICA -->
     <section id="view-stats" class="hidden p-4 space-y-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="surface-card rounded-2xl p-4">
@@ -276,10 +314,14 @@
       </div>
     </section>
 
-    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 app-nav backdrop-blur-xl border-t px-6 py-2 flex justify-around">
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 app-nav backdrop-blur-xl border-t px-4 py-2 flex justify-around">
       <button onclick="switchTab('cellar')" id="nav-cellar-mob" class="flex flex-col items-center gap-0.5 text-rose-500">
         <span class="text-base">🍾</span>
         <span class="text-[10px] font-medium">Cantina</span>
+      </button>
+      <button onclick="switchTab('map')" id="nav-map-mob" class="flex flex-col items-center gap-0.5 text-subtle">
+        <span class="text-base">🗄️</span>
+        <span class="text-[10px] font-medium">Mappa</span>
       </button>
       <button onclick="openModal()" class="flex flex-col items-center gap-0.5 text-muted">
         <span class="w-8 h-8 -mt-3 rounded-full bg-gradient-to-r from-rose-800 to-rose-700 text-white flex items-center justify-center text-lg shadow-lg">+</span>
@@ -375,12 +417,41 @@
         </div>
 
         <div class="surface-section rounded-2xl p-3.5 space-y-3">
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-500">Giacenza & Valutazione</p>
-          <div class="grid grid-cols-3 gap-2.5">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-emerald-500">Collocazione, Giacenza & Valore</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-muted mb-1">Posizione libera / Nota luogo</label>
+              <input type="text" id="f-location" list="dl-locations" placeholder="es. Cantina, Frigo vino..." class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+              <datalist id="dl-locations"></datalist>
+            </div>
             <div>
               <label class="block text-xs text-muted mb-1">Quantità *</label>
               <input type="number" id="f-quantity" min="0" value="1" required class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-muted mb-1">Spazio Mappa</label>
+              <select id="f-storage-unit" onchange="updateSlotSelectors()" class="w-full surface-input rounded-xl px-2 py-2 text-xs">
+                <option value="">Nessuno</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">Ripiano</label>
+              <select id="f-slot-row" class="w-full surface-input rounded-xl px-2 py-2 text-xs">
+                <option value="">-</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">Posto</label>
+              <select id="f-slot-col" class="w-full surface-input rounded-xl px-2 py-2 text-xs">
+                <option value="">-</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs text-muted mb-1">Acquisto (€)</label>
               <input type="number" step="0.01" id="f-purchase" placeholder="0.00" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
@@ -410,18 +481,115 @@
     </div>
   </div>
 
+  <!-- MODALE CREA / MODIFICA SPAZIO -->
+  <div id="unit-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-panel w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-hairline">
+        <div>
+          <h2 id="unit-modal-title" class="text-base font-semibold text-strong">Nuovo Spazio</h2>
+          <p class="text-[11px] text-muted">Definisci ripiani e posti per ripiano</p>
+        </div>
+        <button onclick="closeUnitModal()" class="surface-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="applyUnitPreset('Cantinetta 18', 6, 3)" class="surface-btn px-2.5 py-1 rounded-lg text-[11px]">Frigo 6×3 (18)</button>
+        <button type="button" onclick="applyUnitPreset('Scaffale Cantina', 5, 6)" class="surface-btn px-2.5 py-1 rounded-lg text-[11px]">Scaffale 5×6 (30)</button>
+        <button type="button" onclick="applyUnitPreset('Cassa 6 bottiglie', 1, 6)" class="surface-btn px-2.5 py-1 rounded-lg text-[11px]">Cassa 1×6 (6)</button>
+      </div>
+
+      <form id="unit-form" class="space-y-3.5">
+        <input type="hidden" id="unit-id" />
+        <div>
+          <label class="block text-xs text-muted mb-1">Nome spazio *</label>
+          <input type="text" id="u-name" required placeholder="es. Cantinetta Frigo, Scaffale Principale" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-muted mb-1">Ripiani / File *</label>
+            <input type="number" id="u-rows" min="1" max="30" value="6" required class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">Posti per ripiano *</label>
+            <input type="number" id="u-cols" min="1" max="30" value="3" required class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-muted mb-1">Note</label>
+          <input type="text" id="u-notes" placeholder="es. Temperatura 13°C, zona bianchi e bollicine" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button type="button" id="delete-unit-btn" onclick="deleteStorageUnit()" class="hidden text-xs text-rose-400 hover:text-rose-300 px-3 py-2 rounded-xl border border-rose-900/50 bg-rose-950/20">
+            Elimina
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeUnitModal()" class="surface-btn px-4 py-2 rounded-xl text-xs font-medium">Annulla</button>
+            <button type="submit" id="save-unit-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-gradient-to-r from-rose-800 to-rose-700 text-white shadow-md">Salva Spazio</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE ASSEGNAZIONE / GESTIONE SLOT -->
+  <div id="slot-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-panel w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-hairline">
+        <div>
+          <h2 id="slot-modal-title" class="text-base font-semibold text-strong">Slot</h2>
+          <p id="slot-modal-subtitle" class="text-[11px] text-muted"></p>
+        </div>
+        <button onclick="closeSlotModal()" class="surface-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <div id="slot-occupied-view" class="hidden space-y-3">
+        <div class="surface-section rounded-2xl p-3.5 space-y-1">
+          <p id="slot-wine-producer" class="text-[11px] uppercase tracking-wider text-muted font-semibold"></p>
+          <p id="slot-wine-title" class="text-base font-semibold text-strong"></p>
+          <p id="slot-wine-meta" class="text-xs text-muted"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="openEditFromSlot()" class="surface-btn py-2.5 px-3 rounded-xl text-xs font-medium">
+            ✏️ Modifica scheda
+          </button>
+          <button type="button" onclick="clearCurrentSlot()" class="py-2.5 px-3 rounded-xl text-xs font-medium text-rose-400 border border-rose-900/50 bg-rose-950/20">
+            📤 Libera slot
+          </button>
+        </div>
+      </div>
+
+      <div id="slot-empty-view" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs text-muted mb-1">Assegna una bottiglia esistente</label>
+          <select id="slot-bottle-select" class="w-full surface-input rounded-xl px-3 py-2.5 text-sm"></select>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="createBottleInCurrentSlot()" class="surface-btn px-3.5 py-2.5 rounded-xl text-xs font-medium">
+            + Crea nuovo vino qui
+          </button>
+          <button type="button" onclick="assignSelectedBottleToSlot()" class="px-4 py-2.5 rounded-xl text-xs font-medium bg-gradient-to-r from-rose-800 to-rose-700 text-white shadow-md">
+            Posiziona qui
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODALE INFO, BACKUP E STORICO VERSIONI -->
   <div id="info-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="surface-panel w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-semibold text-strong">La Mia Cantina</h2>
-          <p class="text-xs text-muted">Versione 0.5.3 • Multi-utente, Backup & Filtri</p>
+          <p class="text-xs text-muted">Versione 0.6.0 • Mappa Spazi, Backup & Filtri</p>
         </div>
         <button onclick="closeInfoModal()" class="surface-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">✕</button>
       </div>
 
-      <!-- SEZIONE ESPORTAZIONE / BACKUP -->
       <div class="surface-section rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-500">Esportazione & Backup</h3>
@@ -442,24 +610,20 @@
         <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Storico Versioni</h3>
         <div class="text-xs space-y-2.5 text-main">
           <div>
-            <p class="font-semibold text-rose-500">v0.5.3 — Esportazione CSV/JSON & Filtro Solo Disponibili</p>
+            <p class="font-semibold text-rose-500">v0.6.0 — Mappa Spazi & Griglia Slot</p>
+            <p class="text-muted">Configurazione spazi (ripiani × posti), vista grafica colorata per tipologia e assegnazione rapida agli slot.</p>
+          </div>
+          <div class="pt-2 border-t border-hairline">
+            <p class="font-semibold text-strong">v0.5.4 — Suddivisione per Posizione</p>
+            <p class="text-muted">Campo posizione con suggerimenti auto-apprendenti, filtro rapido per collocazione e badge sulle schede.</p>
+          </div>
+          <div class="pt-2 border-t border-hairline">
+            <p class="font-semibold text-strong">v0.5.3 — Esportazione CSV/JSON & Filtro Solo Disponibili</p>
             <p class="text-muted">Download rapido dell'intera cantina in CSV o JSON e interruttore per nascondere le bottiglie finite.</p>
           </div>
           <div class="pt-2 border-t border-hairline">
             <p class="font-semibold text-strong">v0.5.2 — Multi-utente & Tema Chiaro/Scuro/Auto</p>
             <p class="text-muted">Registrazione, recupero password, isolamento dati per utente e tema adattivo.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.5 — Restyling grafico & Vista Panoramica</p>
-            <p class="text-muted">Card con banda colore tipologia, scheda tecnica a sezioni, ordinamento rapido e schermata Panoramica.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.4.1 — Campo Uvaggio dedicato</p>
-            <p class="text-muted">Campo Uvaggio separato dalle note, ricercabile e con suggerimenti auto-apprendenti.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.1–v0.4 — Base sincronizzata & Catalogo</p>
-            <p class="text-muted">Autenticazione Supabase, filtri, giacenze (+/-), apprendimento Regioni/Denominazioni e autocompilazione.</p>
           </div>
         </div>
       </div>
@@ -478,9 +642,11 @@
 
   <script>
     let allBottles = [];
+    let storageUnits = [];
     let currentFilter = 'Tutti';
     let currentTab = 'cellar';
     let authMode = 'login';
+    let activeSlotContext = null; // { unitId, row, col, bottle }
 
     const IN_STOCK_STORAGE_KEY = 'cantina_in_stock_only';
     let inStockOnly = localStorage.getItem(IN_STOCK_STORAGE_KEY) === 'true';
@@ -488,6 +654,8 @@
     const THEME_STORAGE_KEY = 'cantina_theme_mode';
     let currentThemeMode = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
     const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const baseLocationsCatalog = ['Cantina', 'Frigo vino', 'Scaffale 1', 'Scaffale 2'];
 
     function getResolvedTheme(mode) {
       if (mode === 'dark' || mode === 'light') return mode;
@@ -511,6 +679,7 @@
       updateFilterButtonsUI();
       updateInStockButtonUI();
       renderBottles();
+      if (currentTab === 'map') renderMap();
     }
 
     function cycleThemeMode() {
@@ -566,30 +735,35 @@
         stripe: 'bg-rose-600',
         badgeDark: 'bg-rose-950/80 text-rose-300 border-rose-800/50',
         badgeLight: 'bg-rose-100 text-rose-800 border-rose-300',
+        slotBg: 'bg-rose-900/85 text-white border-rose-500/70',
         bar: 'bg-rose-600'
       },
       'Bianco': {
         stripe: 'bg-amber-400',
         badgeDark: 'bg-amber-950/60 text-amber-200 border-amber-700/40',
         badgeLight: 'bg-amber-100 text-amber-900 border-amber-300',
+        slotBg: 'bg-amber-300 text-zinc-950 border-amber-500',
         bar: 'bg-amber-400'
       },
       'Bollicine': {
         stripe: 'bg-yellow-400',
         badgeDark: 'bg-yellow-950/60 text-yellow-200 border-yellow-600/40',
         badgeLight: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+        slotBg: 'bg-yellow-400 text-zinc-950 border-yellow-600',
         bar: 'bg-yellow-400'
       },
       'Rosato': {
         stripe: 'bg-pink-400',
         badgeDark: 'bg-pink-950/60 text-pink-300 border-pink-700/40',
         badgeLight: 'bg-pink-100 text-pink-800 border-pink-300',
+        slotBg: 'bg-pink-400 text-zinc-950 border-pink-600',
         bar: 'bg-pink-400'
       },
       'Dolce': {
         stripe: 'bg-orange-400',
         badgeDark: 'bg-orange-950/60 text-orange-300 border-orange-700/40',
         badgeLight: 'bg-orange-100 text-orange-900 border-orange-300',
+        slotBg: 'bg-orange-400 text-zinc-950 border-orange-600',
         bar: 'bg-orange-400'
       }
     };
@@ -851,26 +1025,28 @@
     function switchTab(tab) {
       currentTab = tab;
       const isCellar = tab === 'cellar';
+      const isMap = tab === 'map';
+      const isStats = tab === 'stats';
 
       document.getElementById('view-cellar').classList.toggle('hidden', !isCellar);
       document.getElementById('cellar-controls').classList.toggle('hidden', !isCellar);
-      document.getElementById('view-stats').classList.toggle('hidden', isCellar);
+      document.getElementById('view-map').classList.toggle('hidden', !isMap);
+      document.getElementById('view-stats').classList.toggle('hidden', !isStats);
 
-      document.getElementById('nav-cellar-desk').className = isCellar
-        ? 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800 text-white transition'
-        : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-strong transition';
-      document.getElementById('nav-stats-desk').className = !isCellar
-        ? 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800 text-white transition'
-        : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-strong transition';
+      const deskActive = 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rose-800 text-white transition';
+      const deskIdle = 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-muted hover:text-strong transition';
+      document.getElementById('nav-cellar-desk').className = isCellar ? deskActive : deskIdle;
+      document.getElementById('nav-map-desk').className = isMap ? deskActive : deskIdle;
+      document.getElementById('nav-stats-desk').className = isStats ? deskActive : deskIdle;
 
-      document.getElementById('nav-cellar-mob').className = isCellar
-        ? 'flex flex-col items-center gap-0.5 text-rose-500'
-        : 'flex flex-col items-center gap-0.5 text-subtle';
-      document.getElementById('nav-stats-mob').className = !isCellar
-        ? 'flex flex-col items-center gap-0.5 text-rose-500'
-        : 'flex flex-col items-center gap-0.5 text-subtle';
+      const mobActive = 'flex flex-col items-center gap-0.5 text-rose-500';
+      const mobIdle = 'flex flex-col items-center gap-0.5 text-subtle';
+      document.getElementById('nav-cellar-mob').className = isCellar ? mobActive : mobIdle;
+      document.getElementById('nav-map-mob').className = isMap ? mobActive : mobIdle;
+      document.getElementById('nav-stats-mob').className = isStats ? mobActive : mobIdle;
 
-      if (!isCellar) renderStats();
+      if (isMap) renderMap();
+      if (isStats) renderStats();
     }
 
     function getMergedOriginTree() {
@@ -910,6 +1086,8 @@
       updateAppellationSuggestions();
       updateProducerSuggestions();
       updateGrapeSuggestions();
+      updateLocationControls();
+      populateStorageUnitSelects();
     }
 
     function updateProducerSuggestions() {
@@ -925,6 +1103,72 @@
       const userGrapes = allBottles.map(b => b.grapes).filter(Boolean);
       const merged = [...new Set([...userGrapes, ...baseGrapesCatalog])].sort((a, b) => a.localeCompare(b, 'it'));
       grapeDl.innerHTML = merged.map(g => `<option value="${escapeHtml(g)}"></option>`).join('');
+    }
+
+    function updateLocationControls() {
+      const locDl = document.getElementById('dl-locations');
+      const filterSelect = document.getElementById('location-filter');
+      const prevSelected = filterSelect ? filterSelect.value : 'Tutte';
+
+      const unitNames = storageUnits.map(u => u.name && u.name.trim()).filter(Boolean);
+      const userLocations = allBottles.map(b => b.location && b.location.trim()).filter(Boolean);
+      const mergedSuggestions = [...new Set([...unitNames, ...userLocations, ...baseLocationsCatalog])].sort((a, b) => a.localeCompare(b, 'it'));
+      if (locDl) {
+        locDl.innerHTML = mergedSuggestions.map(l => `<option value="${escapeHtml(l)}"></option>`).join('');
+      }
+
+      if (filterSelect) {
+        const distinctFilterLocs = [...new Set([...unitNames, ...userLocations])].sort((a, b) => a.localeCompare(b, 'it'));
+        const hasUnassigned = allBottles.some(b => (!b.location || !b.location.trim()) && !b.storage_unit_id);
+
+        let optionsHtml = `<option value="Tutte">Tutte le posizioni</option>`;
+        optionsHtml += distinctFilterLocs.map(l => `<option value="${escapeHtml(l)}">📍 ${escapeHtml(l)}</option>`).join('');
+        if (hasUnassigned) {
+          optionsHtml += `<option value="__NONE__">Senza posizione</option>`;
+        }
+        filterSelect.innerHTML = optionsHtml;
+
+        const validValues = ['Tutte', ...distinctFilterLocs, ...(hasUnassigned ? ['__NONE__'] : [])];
+        filterSelect.value = validValues.includes(prevSelected) ? prevSelected : 'Tutte';
+      }
+    }
+
+    function populateStorageUnitSelects(selectedUnitId = '', selectedRow = '', selectedCol = '') {
+      const unitSelect = document.getElementById('f-storage-unit');
+      if (!unitSelect) return;
+      unitSelect.innerHTML = `<option value="">Nessuno</option>` + storageUnits
+        .map(u => `<option value="${u.id}">${escapeHtml(u.name)} (${u.rows_count}×${u.cols_count})</option>`)
+        .join('');
+      unitSelect.value = selectedUnitId || '';
+      updateSlotSelectors(selectedRow, selectedCol);
+    }
+
+    function updateSlotSelectors(selectedRow = '', selectedCol = '') {
+      const unitId = document.getElementById('f-storage-unit').value;
+      const rowSelect = document.getElementById('f-slot-row');
+      const colSelect = document.getElementById('f-slot-col');
+      const unit = storageUnits.find(u => u.id === unitId);
+
+      if (!unit) {
+        rowSelect.innerHTML = `<option value="">-</option>`;
+        colSelect.innerHTML = `<option value="">-</option>`;
+        return;
+      }
+
+      let rowOpts = `<option value="">-</option>`;
+      for (let r = 1; r <= unit.rows_count; r++) {
+        rowOpts += `<option value="${r}">Rip. ${r}</option>`;
+      }
+      rowSelect.innerHTML = rowOpts;
+
+      let colOpts = `<option value="">-</option>`;
+      for (let c = 1; c <= unit.cols_count; c++) {
+        colOpts += `<option value="${c}">Posto ${c}</option>`;
+      }
+      colSelect.innerHTML = colOpts;
+
+      if (selectedRow) rowSelect.value = String(selectedRow);
+      if (selectedCol) colSelect.value = String(selectedCol);
     }
 
     function handleProducerAutofill() {
@@ -1006,11 +1250,13 @@
       if (session) {
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
-        loadBottles();
+        loadCellarData();
       } else {
         allBottles = [];
+        storageUnits = [];
         populateOriginDatalists();
         document.getElementById('bottles-list').innerHTML = '';
+        document.getElementById('map-units-container').innerHTML = '';
         document.getElementById('header-subtitle').textContent = '0 bottiglie in giacenza';
         document.getElementById('auth-screen').classList.remove('hidden');
         document.getElementById('app-screen').classList.add('hidden');
@@ -1020,26 +1266,35 @@
     async function logout() {
       await supabaseClient.auth.signOut();
       allBottles = [];
+      storageUnits = [];
       populateOriginDatalists();
     }
 
-    async function loadBottles() {
+    async function loadCellarData() {
       document.getElementById('loading-state').classList.remove('hidden');
-      const { data, error } = await supabaseClient
-        .from('bottles')
-        .select('*')
-        .order('producer', { ascending: true })
-        .order('vintage', { ascending: true });
+
+      const [bottlesRes, unitsRes] = await Promise.all([
+        supabaseClient.from('bottles').select('*').order('producer', { ascending: true }).order('vintage', { ascending: true }),
+        supabaseClient.from('storage_units').select('*').order('created_at', { ascending: true })
+      ]);
 
       document.getElementById('loading-state').classList.add('hidden');
-      if (error) {
-        alert('Errore nel caricamento: ' + error.message);
+
+      if (bottlesRes.error) {
+        alert('Errore nel caricamento bottiglie: ' + bottlesRes.error.message);
         return;
       }
-      allBottles = data || [];
+      if (unitsRes.error) {
+        console.warn('Errore caricamento spazi:', unitsRes.error.message);
+      }
+
+      allBottles = bottlesRes.data || [];
+      storageUnits = unitsRes.data || [];
+
       populateOriginDatalists();
       updateHeaderSummary();
       renderBottles();
+      if (currentTab === 'map') renderMap();
       if (currentTab === 'stats') renderStats();
     }
 
@@ -1075,8 +1330,16 @@
       renderBottles();
     }
 
+    function getBottleSlotLabel(b) {
+      if (!b.storage_unit_id || !b.slot_row || !b.slot_col) return '';
+      const unit = storageUnits.find(u => u.id === b.storage_unit_id);
+      if (!unit) return `R${b.slot_row}·P${b.slot_col}`;
+      return `${unit.name} · R${b.slot_row}·P${b.slot_col}`;
+    }
+
     function renderBottles() {
       const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const locFilter = document.getElementById('location-filter').value;
       const sortBy = document.getElementById('sort-select').value;
       const container = document.getElementById('bottles-list');
       const emptyState = document.getElementById('empty-state');
@@ -1085,9 +1348,15 @@
       let filtered = allBottles.filter(b => {
         const matchesStock = !inStockOnly || (b.quantity || 0) > 0;
         const matchesType = currentFilter === 'Tutti' || b.type === currentFilter;
-        const matchesQuery = !query || [b.producer, b.name, b.vintage, b.country, b.region, b.appellation, b.grapes, b.notes]
+        const unit = b.storage_unit_id ? storageUnits.find(u => u.id === b.storage_unit_id) : null;
+        const effectiveLoc = (b.location || (unit ? unit.name : '') || '').trim();
+        const matchesLoc = locFilter === 'Tutte'
+          || (locFilter === '__NONE__' && !effectiveLoc)
+          || effectiveLoc.toLowerCase() === locFilter.toLowerCase();
+        const slotLabel = getBottleSlotLabel(b);
+        const matchesQuery = !query || [b.producer, b.name, b.vintage, b.country, b.region, b.appellation, b.grapes, effectiveLoc, slotLabel, b.notes]
           .some(field => field && field.toLowerCase().includes(query));
-        return matchesStock && matchesType && matchesQuery;
+        return matchesStock && matchesType && matchesLoc && matchesQuery;
       });
 
       filtered.sort((a, b) => {
@@ -1114,6 +1383,8 @@
         const badgeClass = isLight ? vis.badgeLight : vis.badgeDark;
         const priceDisplay = b.estimated_value ? `€ ${b.estimated_value}` : (b.purchase_price ? `€ ${b.purchase_price}` : '');
         const originParts = [b.country, b.region, b.appellation].filter(Boolean).join(' • ');
+        const slotText = getBottleSlotLabel(b);
+        const locText = slotText || (b.location ? `🗄️ ${b.location}` : '');
         const isZero = b.quantity === 0;
 
         return `
@@ -1136,6 +1407,7 @@
               ${b.grapes ? `<p class="text-xs text-main mt-1.5 flex items-center gap-1.5"><span>🍇</span><span>${escapeHtml(b.grapes)}</span></p>` : ''}
 
               <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                ${locText ? `<span class="text-[11px] px-2 py-0.5 rounded-md pill-box text-main font-medium">${slotText ? '🗄️ ' : ''}${escapeHtml(locText)}</span>` : ''}
                 ${b.format && b.format !== '0.75L' ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-950/50 text-amber-300 border border-amber-700/30 font-medium">${escapeHtml(b.format)}</span>` : ''}
                 ${priceDisplay ? `<span class="text-[11px] px-2 py-0.5 rounded-md pill-box text-strong font-medium">${priceDisplay}</span>` : ''}
               </div>
@@ -1154,6 +1426,283 @@
           </div>
         `;
       }).join('');
+    }
+
+    function renderMap() {
+      const emptyBox = document.getElementById('map-empty-units');
+      const unitsContainer = document.getElementById('map-units-container');
+      const unassignedBox = document.getElementById('unassigned-bottles-box');
+      const unassignedList = document.getElementById('unassigned-bottles-list');
+      const unassignedCount = document.getElementById('unassigned-count');
+
+      if (!storageUnits.length) {
+        emptyBox.classList.remove('hidden');
+        unitsContainer.innerHTML = '';
+        unassignedBox.classList.add('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+
+      unitsContainer.innerHTML = storageUnits.map(unit => {
+        const capacity = unit.rows_count * unit.cols_count;
+        const unitBottles = allBottles.filter(b => b.storage_unit_id === unit.id && b.slot_row && b.slot_col && (b.quantity || 0) > 0);
+        const slotMap = {};
+        unitBottles.forEach(b => {
+          slotMap[`${b.slot_row}-${b.slot_col}`] = b;
+        });
+        const occupiedCount = Object.keys(slotMap).length;
+
+        let rowsHtml = '';
+        for (let r = 1; r <= unit.rows_count; r++) {
+          let cellsHtml = '';
+          for (let c = 1; c <= unit.cols_count; c++) {
+            const bottle = slotMap[`${r}-${c}`];
+            if (bottle) {
+              const vis = typeVisuals[bottle.type] || { slotBg: 'bg-zinc-700 text-white border-zinc-500' };
+              const shortLabel = `${bottle.vintage ? bottle.vintage.slice(-2) : 'NV'}`;
+              cellsHtml += `
+                <button type="button" onclick="openSlotModal('${unit.id}', ${r}, ${c}, '${bottle.id}')" title="${escapeHtml(bottle.producer + ' - ' + bottle.name + (bottle.vintage ? ' ' + bottle.vintage : ''))}" class="aspect-square min-w-[44px] rounded-xl border ${vis.slotBg} flex flex-col items-center justify-center p-1 shadow-sm hover:scale-105 transition">
+                  <span class="text-[10px] font-bold leading-none">${escapeHtml(shortLabel)}</span>
+                  <span class="text-[9px] opacity-85 truncate max-w-full mt-0.5">${escapeHtml(bottle.producer.slice(0, 5))}</span>
+                </button>
+              `;
+            } else {
+              cellsHtml += `
+                <button type="button" onclick="openSlotModal('${unit.id}', ${r}, ${c}, null)" title="Ripiano ${r}, Posto ${c} (Libero)" class="aspect-square min-w-[44px] rounded-xl border border-dashed border-hairline pill-box text-subtle hover:border-rose-500 hover:text-strong flex flex-col items-center justify-center p-1 transition">
+                  <span class="text-xs leading-none">+</span>
+                  <span class="text-[9px] mt-0.5">${r}.${c}</span>
+                </button>
+              `;
+            }
+          }
+
+          rowsHtml += `
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-semibold text-muted w-9 shrink-0">R${r}</span>
+              <div class="grid gap-1.5 flex-1" style="grid-template-columns: repeat(${unit.cols_count}, minmax(0, 1fr));">
+                ${cellsHtml}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="surface-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold text-strong">${escapeHtml(unit.name)}</h3>
+                  <span class="text-[11px] px-2 py-0.5 rounded-md pill-box text-muted">${occupiedCount}/${capacity} occupati</span>
+                </div>
+                ${unit.notes ? `<p class="text-xs text-muted mt-0.5">${escapeHtml(unit.notes)}</p>` : ''}
+              </div>
+              <button type="button" onclick="openUnitModal('${unit.id}')" class="surface-btn px-2.5 py-1 rounded-lg text-xs">Modifica</button>
+            </div>
+            <div class="surface-section rounded-xl p-3 space-y-2 overflow-x-auto">
+              ${rowsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const unassigned = allBottles.filter(b => (b.quantity || 0) > 0 && (!b.storage_unit_id || !b.slot_row || !b.slot_col));
+      unassignedCount.textContent = `${unassigned.length}`;
+      if (unassigned.length > 0) {
+        unassignedBox.classList.remove('hidden');
+        unassignedList.innerHTML = unassigned.map(b => `
+          <button type="button" onclick="editBottleById('${b.id}')" class="pill-box px-2.5 py-1.5 rounded-xl text-xs text-main hover:border-rose-500 transition flex items-center gap-1.5">
+            <span>🍷</span>
+            <span class="font-medium">${escapeHtml(b.producer)}</span>
+            <span class="text-muted">${escapeHtml(b.name)}</span>
+            ${b.vintage ? `<span class="text-[10px] text-rose-400 font-semibold">${escapeHtml(b.vintage)}</span>` : ''}
+            <span class="text-[10px] text-subtle">×${b.quantity}</span>
+          </button>
+        `).join('');
+      } else {
+        unassignedBox.classList.add('hidden');
+      }
+    }
+
+    function openUnitModal(unitId = null) {
+      const form = document.getElementById('unit-form');
+      form.reset();
+      document.getElementById('unit-id').value = '';
+      document.getElementById('u-rows').value = 6;
+      document.getElementById('u-cols').value = 3;
+      document.getElementById('delete-unit-btn').classList.add('hidden');
+
+      if (unitId) {
+        const unit = storageUnits.find(u => u.id === unitId);
+        if (unit) {
+          document.getElementById('unit-modal-title').textContent = 'Modifica Spazio';
+          document.getElementById('unit-id').value = unit.id;
+          document.getElementById('u-name').value = unit.name;
+          document.getElementById('u-rows').value = unit.rows_count;
+          document.getElementById('u-cols').value = unit.cols_count;
+          document.getElementById('u-notes').value = unit.notes || '';
+          document.getElementById('delete-unit-btn').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('unit-modal-title').textContent = 'Nuovo Spazio';
+      }
+
+      document.getElementById('unit-modal').classList.remove('hidden');
+    }
+
+    function closeUnitModal() {
+      document.getElementById('unit-modal').classList.add('hidden');
+    }
+
+    function applyUnitPreset(name, rows, cols) {
+      if (!document.getElementById('u-name').value.trim()) {
+        document.getElementById('u-name').value = name;
+      }
+      document.getElementById('u-rows').value = rows;
+      document.getElementById('u-cols').value = cols;
+    }
+
+    document.getElementById('unit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('unit-id').value;
+      const payload = {
+        name: document.getElementById('u-name').value.trim(),
+        rows_count: Math.min(30, Math.max(1, parseInt(document.getElementById('u-rows').value, 10) || 4)),
+        cols_count: Math.min(30, Math.max(1, parseInt(document.getElementById('u-cols').value, 10) || 4)),
+        notes: document.getElementById('u-notes').value.trim() || null
+      };
+
+      const btn = document.getElementById('save-unit-btn');
+      btn.disabled = true;
+
+      let error;
+      if (id) {
+        ({ error } = await supabaseClient.from('storage_units').update(payload).eq('id', id));
+      } else {
+        const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+        if (userError || !user) {
+          btn.disabled = false;
+          alert('Sessione non valida.');
+          return;
+        }
+        ({ error } = await supabaseClient.from('storage_units').insert([{ ...payload, user_id: user.id }]));
+      }
+
+      btn.disabled = false;
+      if (error) {
+        alert('Errore salvataggio spazio: ' + error.message);
+      } else {
+        closeUnitModal();
+        await loadCellarData();
+      }
+    });
+
+    async function deleteStorageUnit() {
+      const id = document.getElementById('unit-id').value;
+      if (!id || !confirm('Eliminare questo spazio? Le bottiglie resteranno in cantina senza slot assegnato.')) return;
+      const { error } = await supabaseClient.from('storage_units').delete().eq('id', id);
+      if (error) {
+        alert('Errore eliminazione spazio: ' + error.message);
+      } else {
+        closeUnitModal();
+        await loadCellarData();
+      }
+    }
+
+    function openSlotModal(unitId, row, col, bottleId) {
+      const unit = storageUnits.find(u => u.id === unitId);
+      const bottle = bottleId ? allBottles.find(b => b.id === bottleId) : null;
+      activeSlotContext = { unitId, row, col, bottle };
+
+      document.getElementById('slot-modal-title').textContent = `${unit ? unit.name : 'Spazio'} · Ripiano ${row}, Posto ${col}`;
+      document.getElementById('slot-modal-subtitle').textContent = bottle ? 'Slot attualmente occupato' : 'Slot libero';
+
+      const occView = document.getElementById('slot-occupied-view');
+      const empView = document.getElementById('slot-empty-view');
+
+      if (bottle) {
+        occView.classList.remove('hidden');
+        empView.classList.add('hidden');
+        document.getElementById('slot-wine-producer').textContent = bottle.producer || '';
+        document.getElementById('slot-wine-title').textContent = `${bottle.name || ''} ${bottle.vintage ? '(' + bottle.vintage + ')' : ''}`.trim();
+        document.getElementById('slot-wine-meta').textContent = `${bottle.type} • ${bottle.format || '0.75L'} • Giacenza: ${bottle.quantity}`;
+      } else {
+        occView.classList.add('hidden');
+        empView.classList.remove('hidden');
+        const candidates = allBottles.filter(b => (b.quantity || 0) > 0);
+        const sel = document.getElementById('slot-bottle-select');
+        if (!candidates.length) {
+          sel.innerHTML = `<option value="">Nessuna bottiglia disponibile in cantina</option>`;
+        } else {
+          sel.innerHTML = candidates.map(b => {
+            const curSlot = getBottleSlotLabel(b);
+            return `<option value="${b.id}">${escapeHtml(b.producer)} - ${escapeHtml(b.name)}${b.vintage ? ' (' + escapeHtml(b.vintage) + ')' : ''} [×${b.quantity}]${curSlot ? ' — ' + escapeHtml(curSlot) : ''}</option>`;
+          }).join('');
+        }
+      }
+
+      document.getElementById('slot-modal').classList.remove('hidden');
+    }
+
+    function closeSlotModal() {
+      document.getElementById('slot-modal').classList.add('hidden');
+      activeSlotContext = null;
+    }
+
+    async function assignSelectedBottleToSlot() {
+      if (!activeSlotContext) return;
+      const bottleId = document.getElementById('slot-bottle-select').value;
+      if (!bottleId) return;
+
+      const unit = storageUnits.find(u => u.id === activeSlotContext.unitId);
+      const { error } = await supabaseClient.from('bottles').update({
+        storage_unit_id: activeSlotContext.unitId,
+        slot_row: activeSlotContext.row,
+        slot_col: activeSlotContext.col,
+        location: unit ? unit.name : undefined
+      }).eq('id', bottleId);
+
+      if (error) {
+        alert('Errore assegnazione slot: ' + error.message);
+      } else {
+        closeSlotModal();
+        await loadCellarData();
+      }
+    }
+
+    async function clearCurrentSlot() {
+      if (!activeSlotContext || !activeSlotContext.bottle) return;
+      const { error } = await supabaseClient.from('bottles').update({
+        storage_unit_id: null,
+        slot_row: null,
+        slot_col: null
+      }).eq('id', activeSlotContext.bottle.id);
+
+      if (error) {
+        alert('Errore liberazione slot: ' + error.message);
+      } else {
+        closeSlotModal();
+        await loadCellarData();
+      }
+    }
+
+    function openEditFromSlot() {
+      if (!activeSlotContext || !activeSlotContext.bottle) return;
+      const bId = activeSlotContext.bottle.id;
+      closeSlotModal();
+      editBottleById(bId);
+    }
+
+    function createBottleInCurrentSlot() {
+      if (!activeSlotContext) return;
+      const { unitId, row, col } = activeSlotContext;
+      const unit = storageUnits.find(u => u.id === unitId);
+      closeSlotModal();
+      openModal();
+      if (unit && !document.getElementById('f-location').value) {
+        document.getElementById('f-location').value = unit.name;
+      }
+      populateStorageUnitSelects(unitId, row, col);
     }
 
     function renderStats() {
@@ -1225,12 +1774,13 @@
         allBottles[idx].quantity = newQty;
         updateHeaderSummary();
         renderBottles();
+        if (currentTab === 'map') renderMap();
         if (currentTab === 'stats') renderStats();
       }
       const { error } = await supabaseClient.from('bottles').update({ quantity: newQty }).eq('id', id);
       if (error) {
         alert('Errore aggiornamento quantità');
-        loadBottles();
+        loadCellarData();
       }
     }
 
@@ -1241,6 +1791,7 @@
       document.getElementById('f-quantity').value = 1;
       document.getElementById('f-format').value = '0.75L';
       document.getElementById('delete-btn').classList.add('hidden');
+      populateStorageUnitSelects('', '', '');
       updateAppellationSuggestions();
       document.getElementById('bottle-modal').classList.remove('hidden');
     }
@@ -1259,11 +1810,13 @@
       document.getElementById('f-region').value = b.region || '';
       document.getElementById('f-appellation').value = b.appellation || '';
       document.getElementById('f-grapes').value = b.grapes || '';
+      document.getElementById('f-location').value = b.location || '';
       document.getElementById('f-quantity').value = b.quantity ?? 1;
       document.getElementById('f-purchase').value = b.purchase_price ?? '';
       document.getElementById('f-value').value = b.estimated_value ?? '';
       document.getElementById('f-notes').value = b.notes || '';
       document.getElementById('delete-btn').classList.remove('hidden');
+      populateStorageUnitSelects(b.storage_unit_id || '', b.slot_row || '', b.slot_col || '');
       updateAppellationSuggestions();
       document.getElementById('bottle-modal').classList.remove('hidden');
     }
@@ -1302,7 +1855,7 @@
       }
       const headers = [
         'Produttore', 'Etichetta', 'Annata', 'Tipologia', 'Formato',
-        'Paese', 'Regione', 'Denominazione', 'Uvaggio',
+        'Paese', 'Regione', 'Denominazione', 'Uvaggio', 'Posizione', 'Slot',
         'Quantita', 'Prezzo Acquisto (EUR)', 'Valore Stimato (EUR)', 'Note'
       ];
       const csvEscape = (val) => {
@@ -1313,7 +1866,7 @@
 
       const rows = allBottles.map(b => [
         b.producer, b.name, b.vintage, b.type, b.format,
-        b.country, b.region, b.appellation, b.grapes,
+        b.country, b.region, b.appellation, b.grapes, b.location, getBottleSlotLabel(b),
         b.quantity ?? 0,
         b.purchase_price ?? '',
         b.estimated_value ?? '',
@@ -1326,15 +1879,16 @@
     }
 
     function exportCellarJSON() {
-      if (!allBottles.length) {
-        alert('Nessuna bottiglia da esportare.');
+      if (!allBottles.length && !storageUnits.length) {
+        alert('Nessun dato da esportare.');
         return;
       }
       const backup = {
         exported_at: new Date().toISOString(),
-        app_version: '0.5.3',
+        app_version: '0.6.0',
         total_labels: allBottles.length,
         total_bottles: allBottles.reduce((s, b) => s + (b.quantity || 0), 0),
+        storage_units: storageUnits.map(({ id, user_id, created_at, ...rest }) => rest),
         bottles: allBottles.map(({ id, user_id, created_at, ...rest }) => rest)
       };
       const dateStr = new Date().toISOString().slice(0, 10);
@@ -1349,6 +1903,13 @@
       const id = document.getElementById('bottle-id').value;
       const purchaseVal = document.getElementById('f-purchase').value;
       const estVal = document.getElementById('f-value').value;
+      const unitId = document.getElementById('f-storage-unit').value || null;
+      const rowVal = document.getElementById('f-slot-row').value;
+      const colVal = document.getElementById('f-slot-col').value;
+
+      const hasSlot = Boolean(unitId && rowVal && colVal);
+      const selectedUnit = unitId ? storageUnits.find(u => u.id === unitId) : null;
+      const typedLocation = document.getElementById('f-location').value.trim();
 
       const payload = {
         producer: document.getElementById('f-producer').value.trim(),
@@ -1360,6 +1921,10 @@
         region: document.getElementById('f-region').value.trim() || null,
         appellation: document.getElementById('f-appellation').value.trim() || null,
         grapes: document.getElementById('f-grapes').value.trim() || null,
+        location: typedLocation || (selectedUnit ? selectedUnit.name : null),
+        storage_unit_id: hasSlot ? unitId : null,
+        slot_row: hasSlot ? parseInt(rowVal, 10) : null,
+        slot_col: hasSlot ? parseInt(colVal, 10) : null,
         quantity: parseInt(document.getElementById('f-quantity').value, 10) || 0,
         purchase_price: purchaseVal !== '' ? parseFloat(purchaseVal) : null,
         estimated_value: estVal !== '' ? parseFloat(estVal) : null,
@@ -1391,7 +1956,7 @@
         alert('Errore: ' + error.message);
       } else {
         closeModal();
-        loadBottles();
+        loadCellarData();
       }
     });
 
@@ -1404,7 +1969,7 @@
         alert('Errore eliminazione: ' + error.message);
       } else {
         closeModal();
-        loadBottles();
+        loadCellarData();
       }
     }
 
