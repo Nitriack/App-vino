@@ -197,6 +197,7 @@
           </select>
           <select id="sort-select" onchange="renderBottles()" title="Ordina per" class="surface-input rounded-xl px-2.5 py-2 text-xs">
             <option value="producer">A–Z Produttore</option>
+            <option value="drink_to_asc">Scadenza beva ↑</option>
             <option value="vintage_asc">Annata ↑</option>
             <option value="vintage_desc">Annata ↓</option>
             <option value="value_desc">Valore ↓</option>
@@ -204,8 +205,8 @@
           </select>
         </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="type-filters">
+        <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex gap-1.5 shrink-0" id="type-filters">
             <button data-type="Tutti" onclick="setFilter('Tutti')" class="filter-btn active px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition">Tutti</button>
             <button data-type="Rosso" onclick="setFilter('Rosso')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-rose-600"></span> Rosso
@@ -224,10 +225,16 @@
             </button>
           </div>
 
-          <button type="button" id="in-stock-btn" onclick="toggleInStockOnly()" title="Nascondi etichette esaurite (quantità 0)" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 border">
-            <span id="in-stock-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
-            <span>Solo disponibili</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="ready-now-btn" onclick="toggleReadyNowOnly()" title="Mostra solo vini pronti da bere quest'anno" class="px-2.5 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 border">
+              <span id="ready-now-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+              <span>Pronti ora</span>
+            </button>
+            <button type="button" id="in-stock-btn" onclick="toggleInStockOnly()" title="Nascondi etichette esaurite (quantità 0)" class="px-2.5 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 border">
+              <span id="in-stock-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+              <span>Solo disponibili</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -284,8 +291,8 @@
           <p id="kpi-bottles" class="text-2xl font-bold text-strong mt-1">0</p>
         </div>
         <div class="surface-card rounded-2xl p-4">
-          <p class="text-[11px] uppercase tracking-wider text-muted">Etichette Attive</p>
-          <p id="kpi-labels" class="text-2xl font-bold text-strong mt-1">0</p>
+          <p class="text-[11px] uppercase tracking-wider text-muted">Pronte Ora</p>
+          <p id="kpi-ready" class="text-2xl font-bold text-emerald-500 mt-1">0</p>
         </div>
         <div class="surface-card rounded-2xl p-4">
           <p class="text-[11px] uppercase tracking-wider text-muted">Spesa Acquisto</p>
@@ -353,23 +360,23 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-muted mb-1">Produttore *</label>
-              <input type="text" id="f-producer" list="dl-producers" onchange="handleProducerAutofill()" required placeholder="es. Barone Pizzini" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+              <input type="text" id="f-producer" list="dl-producers" onchange="handleProducerAutofill()" oninput="maybeAutoEstimateDrinkingWindow()" required placeholder="es. Barone Pizzini" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
               <datalist id="dl-producers"></datalist>
             </div>
             <div>
               <label class="block text-xs text-muted mb-1">Etichetta *</label>
-              <input type="text" id="f-name" required placeholder="es. Bagnadore Riserva" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+              <input type="text" id="f-name" oninput="maybeAutoEstimateDrinkingWindow()" required placeholder="es. Bagnadore Riserva" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-2.5">
             <div>
               <label class="block text-xs text-muted mb-1">Annata</label>
-              <input type="text" id="f-vintage" placeholder="2018 / NV" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+              <input type="text" id="f-vintage" oninput="maybeAutoEstimateDrinkingWindow()" placeholder="2018 / NV" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs text-muted mb-1">Tipologia *</label>
-              <select id="f-type" required class="w-full surface-input rounded-xl px-2.5 py-2 text-sm">
+              <select id="f-type" onchange="maybeAutoEstimateDrinkingWindow()" required class="w-full surface-input rounded-xl px-2.5 py-2 text-sm">
                 <option value="Rosso">Rosso</option>
                 <option value="Bianco">Bianco</option>
                 <option value="Bollicine">Bollicine</option>
@@ -379,7 +386,7 @@
             </div>
             <div>
               <label class="block text-xs text-muted mb-1">Formato</label>
-              <select id="f-format" class="w-full surface-input rounded-xl px-2.5 py-2 text-sm">
+              <select id="f-format" onchange="maybeAutoEstimateDrinkingWindow()" class="w-full surface-input rounded-xl px-2.5 py-2 text-sm">
                 <option value="0.375L">0.375L</option>
                 <option value="0.75L" selected>0.75L</option>
                 <option value="1.5L">1.5L Magnum</option>
@@ -404,7 +411,7 @@
             </div>
             <div>
               <label class="block text-xs text-muted mb-1">Denominazione</label>
-              <input type="text" id="f-appellation" list="dl-appellations" placeholder="Barolo DOCG..." class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+              <input type="text" id="f-appellation" list="dl-appellations" oninput="maybeAutoEstimateDrinkingWindow()" placeholder="Barolo DOCG..." class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
               <datalist id="dl-appellations"></datalist>
             </div>
           </div>
@@ -428,6 +435,35 @@
               </button>
             </div>
             <p id="grapes-error-msg" class="hidden text-xs text-rose-400"></p>
+          </div>
+        </div>
+
+        <!-- FINESTRA DI BEVA (DB ESTERNO SUPABASE) -->
+        <div class="surface-section rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">Finestra di Beva</p>
+              <p id="drink-window-hint" class="text-[11px] text-muted mt-0.5 truncate">DB denominazioni/vitigni</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="refreshDrinkingDb(true)" title="Ricarica regole da Supabase" class="surface-btn px-2 py-1 rounded-lg text-[11px]">
+                🔄 DB
+              </button>
+              <button type="button" onclick="forceAutoEstimateDrinkingWindow()" title="Ricalcola finestra dal DB" class="surface-btn px-2.5 py-1 rounded-lg text-[11px] font-medium">
+                ✨ Ricalcola
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs text-muted mb-1">Da bere dal (anno)</label>
+              <input type="number" min="1950" max="2100" id="f-drink-from" oninput="markDrinkWindowManual()" placeholder="es. 2026" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1">Entro il (anno)</label>
+              <input type="number" min="1950" max="2100" id="f-drink-to" oninput="markDrinkWindowManual()" placeholder="es. 2036" class="w-full surface-input rounded-xl px-3 py-2 text-sm" />
+            </div>
           </div>
         </div>
 
@@ -600,7 +636,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-semibold text-strong">La Mia Cantina</h2>
-          <p class="text-xs text-muted">Versione 0.6.1 • Uvaggio 100%, Mappa & Backup</p>
+          <p class="text-xs text-muted">Versione 0.6.3 • DB Finestre di Beva, Uvaggio 100% & Mappa</p>
         </div>
         <button onclick="closeInfoModal()" class="surface-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">✕</button>
       </div>
@@ -625,20 +661,20 @@
         <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Storico Versioni</h3>
         <div class="text-xs space-y-2.5 text-main">
           <div>
-            <p class="font-semibold text-rose-500">v0.6.1 — Costruttore Uvaggio con Vincolo 100%</p>
-            <p class="text-muted">Composizione vitigni a percentuali con conteggio live, completamento automatico e blocco salvataggio se la somma non è 100%.</p>
+            <p class="font-semibold text-rose-500">v0.6.3 — Database Esterno Finestre di Beva</p>
+            <p class="text-muted">Regole lette dalla tabella Supabase drinking_windows_db con cache locale e ricaricamento rapido.</p>
+          </div>
+          <div class="pt-2 border-t border-hairline">
+            <p class="font-semibold text-strong">v0.6.2 — Finestra di Beva & Filtro Pronti Ora</p>
+            <p class="text-muted">Stato maturità sulle card, ordinamento per scadenza beva e filtro rapido Pronti ora.</p>
+          </div>
+          <div class="pt-2 border-t border-hairline">
+            <p class="font-semibold text-strong">v0.6.1 — Costruttore Uvaggio con Vincolo 100%</p>
+            <p class="text-muted">Composizione vitigni a percentuali con conteggio live e validazione al 100%.</p>
           </div>
           <div class="pt-2 border-t border-hairline">
             <p class="font-semibold text-strong">v0.6.0 — Mappa Spazi & Griglia Slot</p>
             <p class="text-muted">Configurazione spazi (ripiani × posti), vista grafica colorata per tipologia e assegnazione rapida agli slot.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.5.4 — Suddivisione per Posizione</p>
-            <p class="text-muted">Campo posizione con suggerimenti auto-apprendenti, filtro rapido per collocazione e badge sulle schede.</p>
-          </div>
-          <div class="pt-2 border-t border-hairline">
-            <p class="font-semibold text-strong">v0.5.3 — Esportazione CSV/JSON & Filtro Solo Disponibili</p>
-            <p class="text-muted">Download rapido dell'intera cantina in CSV o JSON e interruttore per nascondere le bottiglie finite.</p>
           </div>
         </div>
       </div>
@@ -658,13 +694,22 @@
   <script>
     let allBottles = [];
     let storageUnits = [];
+    let drinkingWindowsDb = [];
     let currentFilter = 'Tutti';
     let currentTab = 'cellar';
     let authMode = 'login';
     let activeSlotContext = null;
+    let drinkWindowManuallyEdited = false;
+
+    const CURRENT_YEAR = new Date().getFullYear();
+    const DRINK_DB_CACHE_KEY = 'cantina_drinking_db_cache_v1';
+    const DRINK_DB_TTL_MS = 12 * 60 * 60 * 1000;
 
     const IN_STOCK_STORAGE_KEY = 'cantina_in_stock_only';
     let inStockOnly = localStorage.getItem(IN_STOCK_STORAGE_KEY) === 'true';
+
+    const READY_NOW_STORAGE_KEY = 'cantina_ready_now_only';
+    let readyNowOnly = localStorage.getItem(READY_NOW_STORAGE_KEY) === 'true';
 
     const THEME_STORAGE_KEY = 'cantina_theme_mode';
     let currentThemeMode = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
@@ -693,6 +738,7 @@
       updateThemeButtonUI();
       updateFilterButtonsUI();
       updateInStockButtonUI();
+      updateReadyNowButtonUI();
       renderBottles();
       if (currentTab === 'map') renderMap();
     }
@@ -741,9 +787,218 @@
       }
     }
 
+    function toggleReadyNowOnly() {
+      readyNowOnly = !readyNowOnly;
+      localStorage.setItem(READY_NOW_STORAGE_KEY, String(readyNowOnly));
+      updateReadyNowButtonUI();
+      renderBottles();
+    }
+
+    function updateReadyNowButtonUI() {
+      const btn = document.getElementById('ready-now-btn');
+      const dot = document.getElementById('ready-now-dot');
+      if (!btn || !dot) return;
+
+      if (readyNowOnly) {
+        btn.style.backgroundColor = 'rgba(14, 165, 233, 0.15)';
+        btn.style.borderColor = 'rgba(14, 165, 233, 0.45)';
+        btn.style.color = '#38bdf8';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+      } else {
+        btn.style.backgroundColor = 'var(--bg-card)';
+        btn.style.borderColor = 'var(--border-subtle)';
+        btn.style.color = 'var(--text-muted)';
+        dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+      }
+    }
+
     systemDarkQuery.addEventListener('change', () => {
       if (currentThemeMode === 'auto') applyTheme('auto');
     });
+
+    // ==========================================
+    // DB ESTERNO FINESTRA DI BEVA (SUPABASE)
+    // ==========================================
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    async function refreshDrinkingDb(forceNetwork = false) {
+      const hint = document.getElementById('drink-window-hint');
+
+      if (!forceNetwork) {
+        try {
+          const cachedRaw = localStorage.getItem(DRINK_DB_CACHE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (Array.isArray(cached.rows) && cached.rows.length && (Date.now() - cached.savedAt) < DRINK_DB_TTL_MS) {
+              drinkingWindowsDb = cached.rows;
+              return;
+            }
+          }
+        } catch (_e) {}
+      }
+
+      if (forceNetwork && hint) hint.textContent = 'Aggiornamento regole dal DB...';
+
+      const { data, error } = await supabaseClient
+        .from('drinking_windows_db')
+        .select('*');
+
+      if (!error && Array.isArray(data)) {
+        drinkingWindowsDb = data;
+        try {
+          localStorage.setItem(DRINK_DB_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows: data }));
+        } catch (_e) {}
+        if (forceNetwork && !drinkWindowManuallyEdited) {
+          forceAutoEstimateDrinkingWindow(false);
+        } else if (forceNetwork && hint) {
+          hint.textContent = `DB aggiornato (${data.length} regole)`;
+        }
+      } else if (forceNetwork && hint) {
+        hint.textContent = 'Impossibile aggiornare DB (uso cache)';
+      }
+    }
+
+    function pickBestRule(scope, haystack, isVintage) {
+      const targetVintage = isVintage ? 'vintage' : 'nv';
+      const matches = drinkingWindowsDb.filter(r => {
+        if (r.scope !== scope) return false;
+        const key = normalizeText(r.match_key);
+        if (!key) return false;
+        if (!haystack.includes(key)) return false;
+        return r.vintage_type === 'any' || r.vintage_type === targetVintage;
+      });
+
+      if (!matches.length) return null;
+
+      matches.sort((a, b) => {
+        const aExactVintage = a.vintage_type === targetVintage ? 1 : 0;
+        const bExactVintage = b.vintage_type === targetVintage ? 1 : 0;
+        if (bExactVintage !== aExactVintage) return bExactVintage - aExactVintage;
+        return normalizeText(b.match_key).length - normalizeText(a.match_key).length;
+      });
+
+      return matches[0];
+    }
+
+    function estimateDrinkingWindow({ vintage, producer, name, type, appellation, grapes, format }) {
+      const parsedYear = parseInt(String(vintage || '').replace(/\D/g, ''), 10);
+      const isVintage = Boolean(parsedYear && parsedYear >= 1950 && parsedYear <= 2100);
+      const baseYear = isVintage ? parsedYear : CURRENT_YEAR;
+
+      const labelHaystack = normalizeText(`${producer || ''} ${name || ''}`);
+      const appHaystack = normalizeText(appellation || '');
+      const grapesHaystack = normalizeText(grapes || '');
+      const typeHaystack = normalizeText(type || 'rosso');
+
+      const rule =
+        pickBestRule('label', labelHaystack, isVintage) ||
+        pickBestRule('appellation', appHaystack, isVintage) ||
+        pickBestRule('grape', grapesHaystack, isVintage) ||
+        pickBestRule('type', typeHaystack, isVintage);
+
+      let openAfter = rule ? (parseInt(rule.open_after_years, 10) || 0) : 1;
+      let duration = rule ? (parseInt(rule.window_duration_years, 10) || 4) : 4;
+      let magnumShift = rule ? (parseInt(rule.magnum_shift_years, 10) || 2) : 2;
+      let sourceLabel = rule
+        ? `${rule.scope}: ${rule.match_key}`
+        : `fallback: ${type || 'vino'}`;
+
+      if (!isVintage && rule && rule.vintage_type !== 'nv' && openAfter > 1) {
+        openAfter = 0;
+      }
+
+      if (format === '1.5L') {
+        openAfter += Math.max(1, Math.round(magnumShift / 2));
+        duration += magnumShift;
+        sourceLabel += ' · Magnum';
+      } else if (format === '3.0L') {
+        openAfter += Math.max(1, magnumShift);
+        duration += magnumShift + 1;
+        sourceLabel += ' · Jéroboam';
+      } else if (format === '0.375L') {
+        openAfter = Math.max(0, openAfter - 1);
+        duration = Math.max(1, duration - 1);
+        sourceLabel += ' · 0.375L';
+      }
+
+      const from = baseYear + openAfter;
+      const to = from + Math.max(1, duration);
+      return { from, to, sourceLabel };
+    }
+
+    function getDrinkWindowStatus(b) {
+      const from = parseInt(b.drink_from, 10);
+      const to = parseInt(b.drink_to, 10);
+      if (!from && !to) return null;
+
+      const rangeText = `${from || '?'}–${to || '?'}`;
+      if (from && CURRENT_YEAR < from) {
+        return {
+          code: 'wait',
+          isReady: false,
+          label: `⏳ Attendi (${rangeText})`,
+          badgeClass: 'bg-sky-950/60 text-sky-300 border-sky-700/40'
+        };
+      }
+      if (to && CURRENT_YEAR > to + 1) {
+        return {
+          code: 'past',
+          isReady: false,
+          label: `⚠️ Oltre finestra (${rangeText})`,
+          badgeClass: 'bg-rose-950/70 text-rose-300 border-rose-700/50'
+        };
+      }
+      if (to && CURRENT_YEAR >= to) {
+        return {
+          code: 'closing',
+          isReady: true,
+          label: `🟠 A fine finestra (${rangeText})`,
+          badgeClass: 'bg-amber-950/60 text-amber-300 border-amber-700/40'
+        };
+      }
+      return {
+        code: 'ready',
+        isReady: true,
+        label: `🟢 Pronto (${rangeText})`,
+        badgeClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-700/40'
+      };
+    }
+
+    function markDrinkWindowManual() {
+      drinkWindowManuallyEdited = true;
+      const hint = document.getElementById('drink-window-hint');
+      if (hint) hint.textContent = 'Finestra modificata manualmente';
+    }
+
+    function maybeAutoEstimateDrinkingWindow() {
+      if (drinkWindowManuallyEdited) return;
+      forceAutoEstimateDrinkingWindow(false);
+    }
+
+    function forceAutoEstimateDrinkingWindow(resetManualFlag = true) {
+      if (resetManualFlag) drinkWindowManuallyEdited = false;
+      const grapesText = getGrapeRowsData().map(g => g.name).join(', ');
+      const est = estimateDrinkingWindow({
+        vintage: document.getElementById('f-vintage').value,
+        producer: document.getElementById('f-producer').value,
+        name: document.getElementById('f-name').value,
+        type: document.getElementById('f-type').value,
+        appellation: document.getElementById('f-appellation').value,
+        grapes: grapesText,
+        format: document.getElementById('f-format').value
+      });
+
+      document.getElementById('f-drink-from').value = est.from;
+      document.getElementById('f-drink-to').value = est.to;
+      const hint = document.getElementById('drink-window-hint');
+      if (hint) hint.textContent = `Regola: ${est.sourceLabel}`;
+    }
 
     const typeVisuals = {
       'Rosso': {
@@ -976,7 +1231,7 @@
       const row = document.createElement('div');
       row.className = 'grape-row flex items-center gap-2';
       row.innerHTML = `
-        <input type="text" list="dl-grapes" value="${escapeHtml(name)}" oninput="updateGrapesSummary()" placeholder="Vitigno (es. Chardonnay)" class="grape-name flex-1 min-w-0 surface-input rounded-xl px-3 py-2 text-sm" />
+        <input type="text" list="dl-grapes" value="${escapeHtml(name)}" oninput="updateGrapesSummary(); maybeAutoEstimateDrinkingWindow();" placeholder="Vitigno (es. Chardonnay)" class="grape-name flex-1 min-w-0 surface-input rounded-xl px-3 py-2 text-sm" />
         <div class="relative w-24 shrink-0">
           <input type="number" min="0" max="100" step="0.5" value="${pct !== '' ? pct : ''}" oninput="updateGrapesSummary()" placeholder="%" class="grape-pct w-full surface-input rounded-xl pl-2.5 pr-6 py-2 text-sm text-right" />
           <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted">%</span>
@@ -991,6 +1246,7 @@
       const row = btn.closest('.grape-row');
       if (row) row.remove();
       updateGrapesSummary();
+      maybeAutoEstimateDrinkingWindow();
     }
 
     function setGrapeRowsFromString(str) {
@@ -1443,6 +1699,8 @@
     async function loadCellarData() {
       document.getElementById('loading-state').classList.remove('hidden');
 
+      await refreshDrinkingDb(false);
+
       const [bottlesRes, unitsRes] = await Promise.all([
         supabaseClient.from('bottles').select('*').order('producer', { ascending: true }).order('vintage', { ascending: true }),
         supabaseClient.from('storage_units').select('*').order('created_at', { ascending: true })
@@ -1517,6 +1775,8 @@
 
       let filtered = allBottles.filter(b => {
         const matchesStock = !inStockOnly || (b.quantity || 0) > 0;
+        const drinkStatus = getDrinkWindowStatus(b);
+        const matchesReady = !readyNowOnly || (drinkStatus && drinkStatus.isReady);
         const matchesType = currentFilter === 'Tutti' || b.type === currentFilter;
         const unit = b.storage_unit_id ? storageUnits.find(u => u.id === b.storage_unit_id) : null;
         const effectiveLoc = (b.location || (unit ? unit.name : '') || '').trim();
@@ -1526,10 +1786,11 @@
         const slotLabel = getBottleSlotLabel(b);
         const matchesQuery = !query || [b.producer, b.name, b.vintage, b.country, b.region, b.appellation, b.grapes, effectiveLoc, slotLabel, b.notes]
           .some(field => field && field.toLowerCase().includes(query));
-        return matchesStock && matchesType && matchesLoc && matchesQuery;
+        return matchesStock && matchesReady && matchesType && matchesLoc && matchesQuery;
       });
 
       filtered.sort((a, b) => {
+        if (sortBy === 'drink_to_asc') return (a.drink_to || 9999) - (b.drink_to || 9999);
         if (sortBy === 'vintage_asc') return (a.vintage || '9999').localeCompare(b.vintage || '9999');
         if (sortBy === 'vintage_desc') return (b.vintage || '0000').localeCompare(a.vintage || '0000');
         if (sortBy === 'value_desc') return ((b.estimated_value ?? b.purchase_price ?? 0) - (a.estimated_value ?? a.purchase_price ?? 0));
@@ -1555,6 +1816,7 @@
         const originParts = [b.country, b.region, b.appellation].filter(Boolean).join(' • ');
         const slotText = getBottleSlotLabel(b);
         const locText = slotText || (b.location ? `🗄️ ${b.location}` : '');
+        const drinkStatus = getDrinkWindowStatus(b);
         const isZero = b.quantity === 0;
 
         return `
@@ -1577,6 +1839,7 @@
               ${b.grapes ? `<p class="text-xs text-main mt-1.5 flex items-center gap-1.5"><span>🍇</span><span>${escapeHtml(b.grapes)}</span></p>` : ''}
 
               <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                ${drinkStatus ? `<span class="text-[11px] px-2 py-0.5 rounded-md border ${drinkStatus.badgeClass} font-medium">${escapeHtml(drinkStatus.label)}</span>` : ''}
                 ${locText ? `<span class="text-[11px] px-2 py-0.5 rounded-md pill-box text-main font-medium">${slotText ? '🗄️ ' : ''}${escapeHtml(locText)}</span>` : ''}
                 ${b.format && b.format !== '0.75L' ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-950/50 text-amber-300 border border-amber-700/30 font-medium">${escapeHtml(b.format)}</span>` : ''}
                 ${priceDisplay ? `<span class="text-[11px] px-2 py-0.5 rounded-md pill-box text-strong font-medium">${priceDisplay}</span>` : ''}
@@ -1878,12 +2141,15 @@
     function renderStats() {
       const inStock = allBottles.filter(b => (b.quantity || 0) > 0);
       const totalBottles = inStock.reduce((s, b) => s + b.quantity, 0);
-      const activeLabels = inStock.length;
+      const readyBottles = inStock.reduce((s, b) => {
+        const st = getDrinkWindowStatus(b);
+        return s + (st && st.isReady ? b.quantity : 0);
+      }, 0);
       const totalSpent = inStock.reduce((s, b) => s + ((b.purchase_price || 0) * b.quantity), 0);
       const totalValue = inStock.reduce((s, b) => s + ((b.estimated_value ?? b.purchase_price ?? 0) * b.quantity), 0);
 
       document.getElementById('kpi-bottles').textContent = totalBottles;
-      document.getElementById('kpi-labels').textContent = activeLabels;
+      document.getElementById('kpi-ready').textContent = readyBottles;
       document.getElementById('kpi-spent').textContent = '€ ' + totalSpent.toLocaleString('it-IT', { maximumFractionDigits: 0 });
       document.getElementById('kpi-value').textContent = '€ ' + totalValue.toLocaleString('it-IT', { maximumFractionDigits: 0 });
 
@@ -1961,9 +2227,11 @@
       document.getElementById('f-quantity').value = 1;
       document.getElementById('f-format').value = '0.75L';
       document.getElementById('delete-btn').classList.add('hidden');
+      drinkWindowManuallyEdited = false;
       setGrapeRowsFromString('');
       populateStorageUnitSelects('', '', '');
       updateAppellationSuggestions();
+      forceAutoEstimateDrinkingWindow(true);
       document.getElementById('bottle-modal').classList.remove('hidden');
     }
 
@@ -1981,6 +2249,8 @@
       document.getElementById('f-region').value = b.region || '';
       document.getElementById('f-appellation').value = b.appellation || '';
       setGrapeRowsFromString(b.grapes || '');
+      document.getElementById('f-drink-from').value = b.drink_from ?? '';
+      document.getElementById('f-drink-to').value = b.drink_to ?? '';
       document.getElementById('f-location').value = b.location || '';
       document.getElementById('f-quantity').value = b.quantity ?? 1;
       document.getElementById('f-purchase').value = b.purchase_price ?? '';
@@ -1989,6 +2259,14 @@
       document.getElementById('delete-btn').classList.remove('hidden');
       populateStorageUnitSelects(b.storage_unit_id || '', b.slot_row || '', b.slot_col || '');
       updateAppellationSuggestions();
+
+      if (b.drink_from || b.drink_to) {
+        drinkWindowManuallyEdited = true;
+        document.getElementById('drink-window-hint').textContent = 'Finestra salvata (usa Ricalcola per aggiornare dal DB)';
+      } else {
+        forceAutoEstimateDrinkingWindow(true);
+      }
+
       document.getElementById('bottle-modal').classList.remove('hidden');
     }
 
@@ -2026,8 +2304,8 @@
       }
       const headers = [
         'Produttore', 'Etichetta', 'Annata', 'Tipologia', 'Formato',
-        'Paese', 'Regione', 'Denominazione', 'Uvaggio', 'Posizione', 'Slot',
-        'Quantita', 'Prezzo Acquisto (EUR)', 'Valore Stimato (EUR)', 'Note'
+        'Paese', 'Regione', 'Denominazione', 'Uvaggio', 'Da Bere Dal', 'Entro Il',
+        'Posizione', 'Slot', 'Quantita', 'Prezzo Acquisto (EUR)', 'Valore Stimato (EUR)', 'Note'
       ];
       const csvEscape = (val) => {
         if (val === null || val === undefined) return '';
@@ -2037,7 +2315,8 @@
 
       const rows = allBottles.map(b => [
         b.producer, b.name, b.vintage, b.type, b.format,
-        b.country, b.region, b.appellation, b.grapes, b.location, getBottleSlotLabel(b),
+        b.country, b.region, b.appellation, b.grapes, b.drink_from ?? '', b.drink_to ?? '',
+        b.location, getBottleSlotLabel(b),
         b.quantity ?? 0,
         b.purchase_price ?? '',
         b.estimated_value ?? '',
@@ -2056,7 +2335,7 @@
       }
       const backup = {
         exported_at: new Date().toISOString(),
-        app_version: '0.6.1',
+        app_version: '0.6.3',
         total_labels: allBottles.length,
         total_bottles: allBottles.reduce((s, b) => s + (b.quantity || 0), 0),
         storage_units: storageUnits.map(({ id, user_id, created_at, ...rest }) => rest),
@@ -2080,6 +2359,8 @@
       const id = document.getElementById('bottle-id').value;
       const purchaseVal = document.getElementById('f-purchase').value;
       const estVal = document.getElementById('f-value').value;
+      const drinkFromVal = document.getElementById('f-drink-from').value;
+      const drinkToVal = document.getElementById('f-drink-to').value;
       const unitId = document.getElementById('f-storage-unit').value || null;
       const rowVal = document.getElementById('f-slot-row').value;
       const colVal = document.getElementById('f-slot-col').value;
@@ -2098,6 +2379,8 @@
         region: document.getElementById('f-region').value.trim() || null,
         appellation: document.getElementById('f-appellation').value.trim() || null,
         grapes: grapesCheck.value,
+        drink_from: drinkFromVal !== '' ? parseInt(drinkFromVal, 10) : null,
+        drink_to: drinkToVal !== '' ? parseInt(drinkToVal, 10) : null,
         location: typedLocation || (selectedUnit ? selectedUnit.name : null),
         storage_unit_id: hasSlot ? unitId : null,
         slot_row: hasSlot ? parseInt(rowVal, 10) : null,
